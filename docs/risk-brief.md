@@ -1,6 +1,6 @@
 # Risk brief
 
-All data in this repo is synthetic and the leaks are planted by the author of the detector. Nothing here was measured on a real model or dataset.
+All data in this repo is synthetic. The author of the detector planted the leaks. Nothing here was measured on a real model or dataset.
 
 ## Limits: what it does not detect
 
@@ -84,4 +84,4 @@ e000 truth=clean verdict=OVERLAP ngram_rate=0.2 max_jaccard=0.164062 -> FALSE FA
 e001 truth=clean verdict=CLEAN ngram_rate=- max_jaccard=-
 ```
 
-Both commands exit 0 only while the misjudgment is reproduced. If the detector is later changed so that either case is judged correctly, the command exits 1 and tests/test_cases.py fails, which is the signal to update this brief.
+Both commands exit 0 only while they reproduce the misjudgment. If the detector later changes so that it judges either case correctly, the command exits 1. Then tests/test_cases.py fails. That is the signal to update this brief.

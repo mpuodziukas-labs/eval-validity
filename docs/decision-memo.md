@@ -4,7 +4,7 @@ All data in this repo is synthetic. This memo describes what the gate does on th
 
 ## Decision
 
-Cite a paired accuracy comparison (model A vs model B) and its eval set only if the gate exits 0; hold it if any check fails. The gate answers per run: exit 0 means no check fired, exit 1 means at least one did. Exit 0 is the minimum for citing, not proof that the result is true.
+Cite a paired accuracy comparison (model A vs model B) and its eval set only if the gate exits 0. Hold it if any check fails. The gate answers per run: exit 0 means no check fired, exit 1 means at least one did. Exit 0 is the minimum for citing, not proof that the result is true.
 
 ### Too few items cannot support a claim
 
@@ -40,9 +40,9 @@ All values are in `thresholds.json`.
 
 ## Action on breach
 
-`TOO_SHORT` does not block by itself. Such an item has no 13-gram, so its overlap rate of 0 says nothing about leakage. It is counted and printed instead of being read as `CLEAN`, and a person decides whether to cite a set with a few of them. The share cap stops a set made mostly of short items from passing unchecked. The 0.1 cap (`python3 -m json.tool thresholds.json` prints it) is a project choice, not a standard.
+`TOO_SHORT` does not block by itself. Such an item has no 13-gram, so its overlap rate of 0 says nothing about leakage. The gate counts and prints it instead of reading it as `CLEAN`. A person decides whether to cite a set with a few of them. The share cap stops a set made mostly of short items from passing unchecked. The 0.1 cap (`python3 -m json.tool thresholds.json` prints it) is a project choice, not a standard.
 
-The repo's action is mechanical: the gate prints one `FAIL` line per breach and exits 1. The rule this memo adds is a policy, not something the repo enforces: do not cite the pair or the eval set until a rerun exits 0. To clear a breach, remove the flagged items or collect more items, then rerun.
+The repo's action is mechanical: the gate prints one `FAIL` line per breach and exits 1. This memo adds a rule. The rule is a policy, not something the repo enforces. Do not cite the pair or the eval set until a rerun exits 0. To clear a breach, remove the flagged items or collect more items, then rerun.
 
 ## Evidence command
 
@@ -63,9 +63,9 @@ gate exit 1
 
 ## Limits
 
-- The leaks are planted by the author of the detector. Recovering all planted leaks (`python3 -m evalvalidity --out $TMPDIR/results.json` prints `10 items above floor 0`) shows the detector finds what it was built to find.
+- The author of the detector planted the leaks. Recovering all planted leaks (`python3 -m evalvalidity --out $TMPDIR/results.json` prints `10 items above floor 0`) shows the detector finds what its author built it to find.
 - Contamination checks are lexical. A paraphrased leak passes (reproduced in `docs/risk-brief.md`). Shared boilerplate can fail a clean item (also reproduced there).
 - An item shorter than `ngram_n` (`python3 -m json.tool thresholds.json`) is not checked for partial overlap. An exact or near copy of a corpus text is still `DUPLICATE`; a short item embedded in a longer corpus text is `TOO_SHORT`.
-- Items are treated as independent unless the caller supplies cluster ids. The tool does not infer them.
+- The tool treats items as independent unless the caller supplies cluster ids. The tool does not infer them.
 - `max_mde` is a project choice, not a standard.
-- Scope is paired binary accuracy and lexical leakage. Nothing else is checked.
+- Scope is paired binary accuracy and lexical leakage. The gate checks nothing else.

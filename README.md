@@ -15,9 +15,9 @@ Read this as:
 - Analyst: [docs/risk-brief.md](docs/risk-brief.md), what can go wrong, what is not detected, one false pass and one false fail.
 - Auditor: [docs/control-table.md](docs/control-table.md), commands mapped to NIST AI RMF ids, and [docs/decision-memo.md](docs/decision-memo.md), the decision, threshold and action on breach.
 
-Decide whether an eval result can be trusted before anyone cites it. Scope: paired 0/1 accuracy and lexical leakage only. Standard library only, no network, no model call in CI.
+Use this gate to decide whether you can trust an eval result before anyone cites it. Scope: paired 0/1 accuracy and lexical leakage only. Standard library only, no network, no model call in CI.
 
-All data in this repository is SYNTHETIC. It is generated from fixed seeds by `evalvalidity/gen_data.py` and every record carries `"label": "SYNTHETIC"`. No real model or real dataset was measured.
+All data in this repository is SYNTHETIC. `evalvalidity/gen_data.py` generates it from fixed seeds, and every record carries `"label": "SYNTHETIC"`. Nothing here measures a real model or a real dataset.
 
 ## Quickstart
 
@@ -34,7 +34,7 @@ Planted-bug run: `make selftest` runs `python3 -m evalvalidity --selftest` (four
 - Miller, 2024, "Adding Error Bars to Evals": statistical treatment of eval scores, including paired differences and clustered items.
 - Dietterich, 1998, "Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms": the McNemar test for paired classifier comparison.
 
-What this adds: one gate that runs the paired test, the cluster and Holm corrections and the lexical contamination checks together, exits 1 on a breach, and tests itself with planted defects.
+What this adds: one gate. The gate runs the paired test, the cluster and Holm corrections and the lexical contamination checks together. It exits 1 on a breach. It tests itself with planted defects.
 
 ## Failure modes
 
@@ -50,14 +50,14 @@ Limits first: this repo checks lexical leakage and paired 0/1 accuracy only, on 
 
 ## Honesty Statement
 
-All data here is synthetic, generated from fixed seeds, and every record is labeled SYNTHETIC. The leaks are planted by the author of the detector, and no real model or dataset was measured. The numbers show that the statistics and the contamination checks recover what was planted and that the gate exits as designed. They do not show what real leaks or real model comparisons look like. See Limitations.
+All data here is synthetic. Fixed seeds generate it, and every record carries the label SYNTHETIC. The author of the detector planted the leaks. The repo measures no real model or dataset. The numbers show that the statistics and the contamination checks recover what the author planted. They also show that the gate exits as designed. They do not show what real leaks or real model comparisons look like. See Limitations.
 
 ## What it checks
 
-1. Model A vs model B on per-item 0/1 correctness: exact McNemar test (binomial on the discordant pairs), a seeded paired bootstrap CI on the accuracy difference (10000 resamples), and the minimum detectable effect (MDE) for the observed n and discordant rate. Each pair also gets `agreement`, `AGREE` or `DISAGREE`: whether the CI excluding 0 matches p below alpha. The exact test decides; the bootstrap interval is descriptive. Verdict: `SIGNIFICANT`, `NOT_SIGNIFICANT` or `UNDERPOWERED`. A pair is `UNDERPOWERED` when its MDE exceeds `max_mde` in `thresholds.json`, whatever its p-value. When a pair supplies `clusters` (for example several questions on one passage), the verdict also needs a cluster bootstrap CI that excludes 0; a pair that is significant per item but not per cluster gets `NOT_SIGNIFICANT_CLUSTERED`, and the design effect (cluster bootstrap variance over item bootstrap variance) is reported. Across all pairs in a run, `SIGNIFICANT` needs the Holm-adjusted p below alpha; `results.json` carries `p_value` (raw) and `p_holm`.
-2. Contamination between an eval set and a reference corpus: exact hash after normalization, per-item word 13-gram overlap rate, and near-duplicate detection with a hand-written MinHash (128 permutations, word 3-shingles, Jaccard threshold 0.7). Verdict per item: `CLEAN`, `OVERLAP`, `DUPLICATE` or `TOO_SHORT` (fewer than 13 words, so no 13-gram exists and an overlap rate of 0 would say nothing; an exact or near copy is still `DUPLICATE`). Counts are reported with exact one-sided Clopper-Pearson bounds, because 0 false positives in 50 clean items is not a rate of zero. Duplicates inside the eval set (same checks, item against item) are grouped and reported as an effective n.
-3. Gate (`thresholds.json`): exit 1 if contaminated items exceed `contaminated_floor`, or if `TOO_SHORT` items exceed `max_too_short_share` (0.1) of the eval set, or if a pair that claims significance is `UNDERPOWERED` or `NOT_SIGNIFICANT_CLUSTERED` (the failure line names the design effect).
-4. Calibration of the test itself: `python3 -m evalvalidity --calibrate` counts false positives of the exact McNemar test on null pairs for each of 5 seeds, prints the count per seed plus min and max, and exits 1 if any seed is above the binomial bound for a valid test at alpha.
+1. Model A vs model B on per-item 0/1 correctness. The gate runs an exact McNemar test (binomial on the discordant pairs). It adds a seeded paired bootstrap CI on the accuracy difference (10000 resamples). It also reports the minimum detectable effect (MDE) for the observed n and discordant rate. Each pair also gets `agreement`, `AGREE` or `DISAGREE`: whether the CI excluding 0 matches p below alpha. The exact test decides; the bootstrap interval is descriptive. Verdict: `SIGNIFICANT`, `NOT_SIGNIFICANT` or `UNDERPOWERED`. A pair is `UNDERPOWERED` when its MDE exceeds `max_mde` in `thresholds.json`, whatever its p-value. When a pair supplies `clusters` (for example several questions on one passage), the verdict also needs a cluster bootstrap CI that excludes 0. A pair that is significant per item but not per cluster gets `NOT_SIGNIFICANT_CLUSTERED`. The gate also reports the design effect (cluster bootstrap variance over item bootstrap variance). Across all pairs in a run, `SIGNIFICANT` needs the Holm-adjusted p below alpha; `results.json` carries `p_value` (raw) and `p_holm`.
+2. Contamination between an eval set and a reference corpus. The gate checks the exact hash after normalization and the per-item word 13-gram overlap rate. It also detects near-duplicates with a hand-written MinHash (128 permutations, word 3-shingles, Jaccard threshold 0.7). Verdict per item: `CLEAN`, `OVERLAP`, `DUPLICATE` or `TOO_SHORT`. An item is `TOO_SHORT` when it has fewer than 13 words. No 13-gram exists then, so an overlap rate of 0 would say nothing. An exact or near copy is still `DUPLICATE`. The report gives counts with exact one-sided Clopper-Pearson bounds, because 0 false positives in 50 clean items is not a rate of zero. The gate groups duplicates inside the eval set (same checks, item against item) and reports an effective n.
+3. Gate (`thresholds.json`). The gate exits 1 in three cases. First, contaminated items exceed `contaminated_floor`. Second, `TOO_SHORT` items exceed `max_too_short_share` (0.1) of the eval set. Third, a pair that claims significance is `UNDERPOWERED` or `NOT_SIGNIFICANT_CLUSTERED`. That failure line names the design effect.
+4. Calibration of the test itself. `python3 -m evalvalidity --calibrate` counts false positives of the exact McNemar test on null pairs for each of 5 seeds. It prints the count per seed plus min and max. It exits 1 if any seed is above the binomial bound for a valid test at alpha.
 
 ## Measured results
 
@@ -93,9 +93,9 @@ eval_dupes: groups 3/3 recovered, effective n 36/40
 
 Calibration of the test itself, from `python3 -m evalvalidity --calibrate` (5 seeds of 2000 null pairs, no true gap, n=400 each): `calibration: false positives min 56 max 72 of 2000 per seed over 5 seeds at alpha 0.05, 97.5% bound for a valid test 120 PASS`. An exact test is conservative, so every count sits below the nominal 5 percent (100 of 2000).
 
-Many comparisons, from `python3 -m evalvalidity --pairs data/pairs_many.json` (20 pairs with no true gap, n=400 each, Holm correction across the 20): `many pairs: SIGNIFICANT after Holm 0/20, raw p below alpha 2/20`. Both raw hits also have a bootstrap CI that excludes 0, so without the correction they would be reported as significant.
+Many comparisons, from `python3 -m evalvalidity --pairs data/pairs_many.json` (20 pairs with no true gap, n=400 each, Holm correction across the 20): `many pairs: SIGNIFICANT after Holm 0/20, raw p below alpha 2/20`. Both raw hits also have a bootstrap CI that excludes 0, so without the correction they would count as significant.
 
-The shipped gate run exits 1 on purpose: the data plants 10 leaks (3 exact after normalization, 3 one-word near-duplicates, 4 items with a 20-word copied span) and `small_n` carries a significance claim. `scripts/verify.sh` asserts that exit code, then checks two runs write byte-identical `results.json`. `python3 -m evalvalidity --selftest` plants four defects (McNemar over all pairs, independent bootstrap resampling, n-gram size 1, no normalization before hashing) plus one clean control and prints `selftest 5/5`.
+The shipped gate run exits 1 on purpose. The data plants 10 leaks (3 exact after normalization, 3 one-word near-duplicates, 4 items with a 20-word copied span). The pair `small_n` also carries a significance claim. `scripts/verify.sh` asserts that exit code, then checks two runs write byte-identical `results.json`. `python3 -m evalvalidity --selftest` plants four defects (McNemar over all pairs, independent bootstrap resampling, n-gram size 1, no normalization before hashing) plus one clean control and prints `selftest 5/5`.
 
 ## How the checks are themselves checked
 
@@ -113,18 +113,18 @@ An eval gate is only useful if it can fail. Each row names a question a reviewer
 | is the run reproducible? | `bash scripts/verify.sh` | the same script checks that two runs write byte-identical `results.json` |
 | do the published numbers match the code? | `python3 -m pytest -q` | all tests pass: the tests fail if the tables above drift from the measured output |
 
-These checks test the checks, not the world: the bugs and leaks are planted by the same author, so a pass shows the suite catches these defects, not every defect. See Limitations.
+These checks test the checks, not the world. The same author plants the bugs and leaks. A pass shows the suite catches these defects, not every defect. See Limitations.
 
 ## Limitations
 
-- The data is synthetic and the leaks are planted by the same author as the detector. "Planted recovered 10/10" shows the detector finds what it was built to find, not what real leaks look like.
-- The accuracy columns come from a generator with a shared per-item difficulty term plus noise. Real model errors may be correlated differently, which changes the discordant rate and so the MDE.
+- The data is synthetic. The same author wrote the detector and planted the leaks. "Planted recovered 10/10" shows the detector finds what its author built it to find, not what real leaks look like.
+- The accuracy columns come from a generator with a shared per-item difficulty term plus noise. Real model errors may correlate differently. That changes the discordant rate and so the MDE.
 - MDE uses a normal approximation with the observed discordant rate, so it is itself an estimate and is noisy at small n.
 - The `UNDERPOWERED` rule is a winner's-curse guard. At small n, a result that reaches significance overstates the true gap (Type M error, Gelman and Carlin 2014), so the gate refuses the claim. It is not a post-hoc power calculation. `max_mde` (0.08) is a project choice, not a standard.
 - One seed per pair. The `no_gap` pair is non-significant for this seed; a different seed would be significant about 5 percent of the time by design of the test.
-- Contamination checks are lexical. Paraphrased leaks, translated leaks and leaks through a corpus you do not hold are invisible. Items shorter than 13 words have no 13-grams, so they get `TOO_SHORT`, not `CLEAN`. They are counted and reported, they are not checked for partial overlap, and the run fails only above `max_too_short_share`.
+- Contamination checks are lexical. Paraphrased leaks, translated leaks and leaks through a corpus you do not hold are invisible. Items shorter than 13 words have no 13-grams, so they get `TOO_SHORT`, not `CLEAN`. The run counts and reports them. The gate does not check them for partial overlap. The run fails only above `max_too_short_share`.
 - MinHash is an estimate (about 0.035 standard error at Jaccard 0.8 with 128 permutations); items near the 0.7 threshold can flip with the seed.
-- Per-item correctness is assumed independent unless you supply cluster ids. The cluster bootstrap needs them from you; the tool does not infer clusters.
+- The tool assumes per-item correctness is independent unless you supply cluster ids. The cluster bootstrap needs them from you; the tool does not infer clusters.
 - Holm is conservative: it controls the chance of any false positive across the run and gives up power to do so.
 - The calibration covers the null generator shipped here only (a shared per-item difficulty term plus noise), not the error structure of real models.
 - The clustered pair and the 20 null pairs use seeds chosen to show a failure; they illustrate the checks and are not typical draws.
@@ -136,4 +136,4 @@ These checks test the checks, not the world: the bugs and leaks are planted by t
 bash scripts/verify.sh
 ```
 
-Needs Python 3.8+ and pytest; scipy is optional (one test cross-checks the McNemar p-values against `scipy.stats.binomtest` and skips without it); shellcheck is required by the script.
+The repo needs Python 3.8+ and pytest. The script requires shellcheck. Optional: scipy. One test cross-checks the McNemar p-values against `scipy.stats.binomtest` and skips without scipy.

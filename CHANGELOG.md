@@ -13,6 +13,7 @@ All notable changes to this project are listed here, newest first.
 - `--calibrate` runs 5 seeds and prints the count per seed plus min and max; any seed above the bound exits 1. New `TOO_SHORT` verdict for items under 13 words, with `max_too_short_share` 0.1 in `thresholds.json`. Three mutants for the new paths (15/15). The four prior-art citations were checked by web search; the 13-gram detail for the first one was confirmed through the paper's official repository, not the paper text.
 - Docs: the risk brief limits heading now contains "Limits", the decision memo states the decision in its first sentence, and every threshold or count in the memo and brief sits beside a command that prints it.
 - Docs: the decision memo states its three supporting arguments as headings under the decision, each with a command that prints its number.
+- Docs: shorter sentences in the README, decision memo and risk brief. No number or command changed.
 
 ## 2026-12-15
 
