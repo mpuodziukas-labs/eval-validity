@@ -27,6 +27,11 @@ Produced by the command below. The tests fail if these tables drift from the mea
 | real_gap | 400 | 0.7575 | 0.6700 | +0.0875 | [+0.0575, +0.1175] | 1.048e-08 | 0.0448 | SIGNIFICANT |
 | no_gap | 400 | 0.7950 | 0.7925 | +0.0025 | [-0.0175, +0.0225] | 1 | 0.0289 | NOT_SIGNIFICANT |
 | small_n | 30 | 0.6000 | 0.4333 | +0.1667 | [+0.0333, +0.3000] | 0.0625 | 0.2088 | UNDERPOWERED |
+| clustered | 400 | 0.7950 | 0.7500 | +0.0450 | [+0.0150, +0.0775] | 0.007916 | 0.0454 | NOT_SIGNIFICANT_CLUSTERED |
+
+| clustered pair | item CI | cluster CI | design effect | verdict |
+|---|---|---|---|---|
+| clustered | [+0.0150, +0.0775] | [-0.0025, +0.0900] | 2.18 | NOT_SIGNIFICANT_CLUSTERED |
 
 | eval items | CLEAN | OVERLAP | DUPLICATE | planted recovered | clean false positives |
 |---|---|---|---|---|---|

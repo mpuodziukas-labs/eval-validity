@@ -20,10 +20,10 @@ def test_shipped_data_fails_gate_for_both_reasons(tmp_path):
     res = json.loads((tmp_path / "r.json").read_text())
     assert rc == 1 and res["exit"] == 1
     kinds = {f.split(":")[0] for f in res["failures"]}
-    assert kinds == {"contamination", "underpowered_claim"}
+    assert kinds == {"contamination", "underpowered_claim", "clustered_claim"}
     verdicts = {p["name"]: p["verdict"] for p in res["pairs"]}
     assert verdicts == {"no_gap": "NOT_SIGNIFICANT", "real_gap": "SIGNIFICANT",
-                        "small_n": "UNDERPOWERED"}
+                        "small_n": "UNDERPOWERED", "clustered": "NOT_SIGNIFICANT_CLUSTERED"}
     assert res["contamination"]["planted_recovered"] == "10/10"
     assert res["contamination"]["clean_false_positives"] == 0
 
@@ -76,3 +76,32 @@ def test_selftest_cli():
                        capture_output=True, text=True)
     assert p.returncode == 0
     assert p.stdout.strip().splitlines()[-1] == "selftest 5/5"
+
+
+def test_planted_clustered_pair_shows_the_failure():
+    from evalvalidity import stats
+    cfg = json.loads(CFG.read_text())
+    p = [x for x in json.loads((DATA / "pairs.json").read_text())["pairs"]
+         if x["name"] == "clustered"][0]
+    assert len(p["a"]) == 400 and len(set(p["clusters"])) == 40
+    assert stats.mcnemar_exact(p["a"], p["b"]) < 0.05
+    lo, hi = stats.paired_bootstrap_ci(p["a"], p["b"], cfg["seed"], cfg["bootstrap_resamples"])
+    assert lo > 0 or hi < 0
+    clo, chi = stats.cluster_bootstrap_ci(p["a"], p["b"], p["clusters"], cfg["seed"],
+                                          cfg["bootstrap_resamples"])
+    assert clo <= 0 <= chi
+
+
+def test_gate_names_design_effect_on_clustered_claim(tmp_path):
+    run_gate(DATA, tmp_path / "r.json")
+    res = json.loads((tmp_path / "r.json").read_text())
+    msgs = [f for f in res["failures"] if f.startswith("clustered_claim: clustered")]
+    assert len(msgs) == 1 and "design effect" in msgs[0]
+    v = {p["name"]: p for p in res["pairs"]}
+    assert v["clustered"]["verdict"] == "NOT_SIGNIFICANT_CLUSTERED"
+    assert v["real_gap"]["verdict"] == "SIGNIFICANT"
+
+
+def test_clustered_seed_is_the_first_search_hit():
+    cfg = json.loads(CFG.read_text())
+    assert gen_data.find_clustered_seed(cfg) == gen_data.CLUSTERED_SEED

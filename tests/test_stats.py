@@ -87,3 +87,63 @@ def test_verdict_underpowered_even_when_p_small():
     assert r["p_value"] < 0.05
     assert r["mde"] > CFG["max_mde"]
     assert r["verdict"] == "UNDERPOWERED"
+
+
+def clustered_vectors(n_clusters=40, size=10, gap_clusters=0, wins=8):
+    """Cluster j: a beats b on `wins` of 10 items in the first gap_clusters clusters."""
+    a, b, cl = [], [], []
+    for j in range(n_clusters):
+        for i in range(size):
+            win = j < gap_clusters and i < wins
+            a.append(1 if win else i % 2)
+            b.append(0 if win else i % 2)
+            cl.append(j)
+    return a, b, cl
+
+
+def test_cluster_bootstrap_identity_clusters_equal_paired():
+    a, b = vecs(30, 10, 100, 60)
+    ident = list(range(len(a)))
+    c = stats.cluster_bootstrap_ci(a, b, ident, seed=9, resamples=2000)
+    p = stats.paired_bootstrap_ci(a, b, seed=9, resamples=2000)
+    assert abs(c[0] - p[0]) < 1e-9 and abs(c[1] - p[1]) < 1e-9
+
+
+def test_design_effect_identity_is_one():
+    a, b = vecs(30, 10, 100, 60)
+    assert stats.design_effect(a, b, list(range(len(a))), seed=9, resamples=2000) == 1.0
+
+
+def test_cluster_ci_wider_when_gap_sits_in_few_clusters():
+    a, b, cl = clustered_vectors(gap_clusters=3)
+    lo, hi = stats.paired_bootstrap_ci(a, b, seed=3, resamples=2000)
+    clo, chi = stats.cluster_bootstrap_ci(a, b, cl, seed=3, resamples=2000)
+    assert chi - clo > hi - lo
+    assert stats.design_effect(a, b, cl, seed=3, resamples=2000) > 2.0
+
+
+def test_cluster_ci_length_mismatch():
+    with pytest.raises(ValueError):
+        stats.cluster_bootstrap_ci([1, 0], [0, 1], [0], seed=1, resamples=10)
+
+
+def test_verdict_clustered_is_not_significant_clustered():
+    a, b, cl = clustered_vectors(gap_clusters=3)
+    r = stats.evaluate_pair(a, b, CFG, cl)
+    assert r["p_value"] < 0.05 and r["ci_lo"] > 0
+    assert r["cl_lo"] <= 0 <= r["cl_hi"]
+    assert r["verdict"] == "NOT_SIGNIFICANT_CLUSTERED"
+    assert r["design_effect"] > 2.0
+
+
+def test_verdict_real_cluster_level_gap_stays_significant():
+    a, b, cl = clustered_vectors(gap_clusters=30, wins=2)
+    r = stats.evaluate_pair(a, b, CFG, cl)
+    assert r["cl_lo"] > 0
+    assert r["verdict"] == "SIGNIFICANT"
+
+
+def test_verdict_without_clusters_unchanged_and_has_no_cluster_fields():
+    a, b = vecs(80, 20, 200, 100)
+    r = stats.evaluate_pair(a, b, CFG)
+    assert r["verdict"] == "SIGNIFICANT" and "design_effect" not in r

@@ -24,11 +24,14 @@ def run(data_dir, config_path, out_path):
     corpus = _jsonl(os.path.join(data_dir, "corpus.jsonl"))
     failures, prs = [], []
     for p in pairs:
-        r = stats.evaluate_pair(p["a"], p["b"], cfg)
+        r = stats.evaluate_pair(p["a"], p["b"], cfg, p.get("clusters"))
         r["name"], r["claim_significant"] = p["name"], p["claim_significant"]
         prs.append(r)
         if r["claim_significant"] and r["verdict"] == "UNDERPOWERED":
             failures.append("underpowered_claim: %s (n=%d, mde=%.4f)" % (p["name"], r["n"], r["mde"]))
+        if r["claim_significant"] and r["verdict"] == "NOT_SIGNIFICANT_CLUSTERED":
+            failures.append("clustered_claim: %s (design effect %.2f, cluster CI [%+.4f, %+.4f] includes 0)"
+                            % (p["name"], r["design_effect"], r["cl_lo"], r["cl_hi"]))
     recs = contam.classify_items(items, corpus, cfg)
     counts = {v: sum(r["verdict"] == v for r in recs) for v in ("CLEAN", "OVERLAP", "DUPLICATE")}
     planted = [(i, r) for i, r in zip(items, recs) if i["planted"] != "none"]
@@ -57,6 +60,14 @@ def table_lines(res):
         rows.append("| %s | %d | %.4f | %.4f | %+.4f | [%+.4f, %+.4f] | %.4g | %.4f | %s |" % (
             r["name"], r["n"], r["acc_a"], r["acc_b"], r["diff"], r["ci_lo"], r["ci_hi"],
             r["p_value"], r["mde"], r["verdict"]))
+    cl = [r for r in res["pairs"] if "design_effect" in r]
+    if cl:
+        rows += ["", "| clustered pair | item CI | cluster CI | design effect | verdict |",
+                 "|---|---|---|---|---|"]
+        for r in cl:
+            rows.append("| %s | [%+.4f, %+.4f] | [%+.4f, %+.4f] | %.2f | %s |" % (
+                r["name"], r["ci_lo"], r["ci_hi"], r["cl_lo"], r["cl_hi"],
+                r["design_effect"], r["verdict"]))
     c = res["contamination"]
     rows += ["", "| eval items | CLEAN | OVERLAP | DUPLICATE | planted recovered | clean false positives |",
              "|---|---|---|---|---|---|",

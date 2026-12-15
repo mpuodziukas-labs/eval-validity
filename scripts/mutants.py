@@ -18,6 +18,8 @@ MUTANTS = [
     ("evalvalidity/contam.py", "s = unicodedata.normalize(\"NFKC\", s).lower()", "s = unicodedata.normalize(\"NFKC\", s)"),
     ("evalvalidity/contam.py", "elif rate >= cfg[\"ngram_flag\"]:", "elif rate > 1.0:"),
     ("evalvalidity/gate.py", "\"exit\": 1 if failures else 0", "\"exit\": 0"),
+    ("evalvalidity/stats.py", "sums, sizes = _cluster_units(a, b, clusters)",
+     "sums, sizes = _cluster_units(a, b, list(range(len(a))))"),
 ]
 
 
