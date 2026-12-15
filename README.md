@@ -1,9 +1,24 @@
 # eval-validity
 
-<!-- if-then:begin sha=0d575d0c -->
-**If you hire for** Harness and evals, **then** run `python3 -m pytest -q` in this repo.
-**Expect:** the command exits 0 and prints its pass line.
-**Limit:** The data is synthetic and the leaks are planted by the same author as the detector.
+<!-- if-then:begin sha=8f3d8105 -->
+Hold an eval claim when the sample is too small, the items cluster or the test set leaks
+
+| if | then | expect |
+|---|---|---|
+| you want to see the gate hold three planted bad claims | run `python3 -m evalvalidity --out "${TMPDIR:-/tmp}/evalvalidity-results.json"` | exit 1, last lines below |
+
+```text
+FAIL underpowered_claim: small_n (n=30, mde=0.2088)
+FAIL clustered_claim: clustered (design effect 2.18, cluster CI [-0.0025, +0.0900] includes 0)
+FAIL contamination: 10 items above floor 0
+gate exit 1
+```
+
+| caught | limit |
+|---|---|
+| a significant claim on 30 items is held as underpowered, with a smallest detectable effect of 0.2088; a claim on clustered items is held, because the cluster CI [-0.0025, +0.0900] includes 0 at design effect 2.18; the gate allows 0 leaked items and found 10 | lexical matching can miss a paraphrased leak |
+
+Exit 1 here is the gate holding this repo's own planted cases. It does not grade any other result.
 <!-- if-then:end -->
 
 [![CI](https://github.com/mpuodziukas-labs/eval-validity/actions/workflows/ci.yml/badge.svg)](https://github.com/mpuodziukas-labs/eval-validity/actions/workflows/ci.yml)

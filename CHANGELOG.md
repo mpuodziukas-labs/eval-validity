@@ -6,6 +6,7 @@ All notable changes to this project are listed here, newest first.
 
 ### Added
 
+- docs: first screen shows the gate holding planted cases (README block regenerated, 8f3d8105).
 - README first-screen block with the proof command, generated.
 - `make false-pass` and `make false-fail`: one paraphrased leak the contamination check accepts and one clean item it rejects, with `tests/test_cases.py`.
 - `docs/decision-memo.md`, `docs/risk-brief.md` and `docs/control-table.md`, with a "Read this as" block in the README.
