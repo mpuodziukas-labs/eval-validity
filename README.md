@@ -34,6 +34,20 @@ Produced by the command below. The tests fail if these tables drift from the mea
 
 The shipped gate run exits 1 on purpose: the data plants 10 leaks (3 exact after normalization, 3 one-word near-duplicates, 4 items with a 20-word copied span) and `small_n` carries a significance claim. `scripts/verify.sh` asserts that exit code, then checks two runs write byte-identical `results.json`. `python3 -m evalvalidity --selftest` plants four defects (McNemar over all pairs, independent bootstrap resampling, n-gram size 1, no normalization before hashing) plus one clean control and prints `selftest 5/5`.
 
+## How the checks are themselves checked
+
+An eval gate is only useful if it can fail. Each row names a question a reviewer asks and the command that answers it.
+
+| if you ask | then run | it prints |
+|---|---|---|
+| do the tests catch a real bug, or only pass? | `make mutants` | `mutants 5/5 caught`: five one-line bugs (wrong McNemar tail, flipped power rule, no lowercasing, dead overlap flag, gate that always passes) are planted one at a time, and each makes the tests fail |
+| does the detector find what it claims to find? | `python3 -m evalvalidity --selftest` | `selftest 5/5`: four planted defects are each caught and one clean control passes |
+| can the gate actually fail? | `bash scripts/verify.sh` | `GREEN`: the script asserts the shipped run exits 1 on the planted leaks and the underpowered claim |
+| is the run reproducible? | `bash scripts/verify.sh` | the same script checks that two runs write byte-identical `results.json` |
+| do the published numbers match the code? | `python3 -m pytest -q` | `24 passed`: the tests fail if the tables above drift from the measured output |
+
+These checks test the checks, not the world: the bugs and leaks are planted by the same author, so a pass shows the suite catches these defects, not every defect. See Limitations.
+
 ## Limitations
 
 - The data is synthetic and the leaks are planted by the same author as the detector. "Planted recovered 10/10" shows the detector finds what it was built to find, not what real leaks look like.
