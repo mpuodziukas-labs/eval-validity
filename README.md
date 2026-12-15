@@ -4,6 +4,11 @@
 
 Quickstart: `bash scripts/verify.sh` prints `GREEN` (details: [Reproduce](#reproduce)).
 
+Read this as:
+- Engineer: [SPEC.md](SPEC.md), every claim with its command.
+- Analyst: [docs/risk-brief.md](docs/risk-brief.md), what can go wrong, what is not detected, one false pass and one false fail.
+- Auditor: [docs/control-table.md](docs/control-table.md), commands mapped to NIST AI RMF ids, and [docs/decision-memo.md](docs/decision-memo.md), the decision, threshold and action on breach.
+
 Decide whether an eval result can be trusted before anyone cites it. Scope: paired 0/1 accuracy and lexical leakage only. Standard library only, no network, no model call in CI.
 
 All data in this repository is SYNTHETIC. It is generated from fixed seeds by `evalvalidity/gen_data.py` and every record carries `"label": "SYNTHETIC"`. No real model or real dataset was measured.
