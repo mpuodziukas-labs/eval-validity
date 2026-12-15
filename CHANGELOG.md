@@ -4,3 +4,4 @@
 
 - Mutants run on a temp copy of the repo, so the real tree is never written.
 - Cluster bootstrap CI, design effect, and the `NOT_SIGNIFICANT_CLUSTERED` verdict, with one planted clustered pair.
+- `python3 -m evalvalidity --calibrate`: false positive count of the exact test on 2000 null pairs against a binomial bound; exit 1 above it.

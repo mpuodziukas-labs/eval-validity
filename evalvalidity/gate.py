@@ -84,10 +84,15 @@ def main(argv=None):
     ap.add_argument("--out", default="results.json")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--table", action="store_true")
+    ap.add_argument("--calibrate", action="store_true")
     args = ap.parse_args(argv)
     if args.selftest:
         from . import selftest
         return selftest.main()
+    if args.calibrate:
+        from . import calibrate
+        with open(args.config) as f:
+            return calibrate.main(json.load(f))
     rc = run(args.data, args.config, args.out)
     with open(args.out) as f:
         res = json.load(f)
