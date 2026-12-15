@@ -1,5 +1,11 @@
 # eval-validity
 
+<!-- if-then:begin sha=0d575d0c -->
+**If you hire for** Harness and evals, **then** run `python3 -m pytest -q` in this repo.
+**Expect:** the command exits 0 and prints its pass line.
+**Limit:** The data is synthetic and the leaks are planted by the same author as the detector.
+<!-- if-then:end -->
+
 [![CI](https://github.com/mpuodziukas-labs/eval-validity/actions/workflows/ci.yml/badge.svg)](https://github.com/mpuodziukas-labs/eval-validity/actions/workflows/ci.yml)
 
 Quickstart: `bash scripts/verify.sh` prints `GREEN` (details: [Reproduce](#reproduce)).
