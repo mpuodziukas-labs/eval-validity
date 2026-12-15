@@ -1,11 +1,24 @@
 # Changelog
 
+All notable changes to this project are listed here, newest first.
+
 ## 2026-12-15
 
-- Mutants run on a temp copy of the repo, so the real tree is never written.
+### Added
+
 - Cluster bootstrap CI, design effect, and the `NOT_SIGNIFICANT_CLUSTERED` verdict, with one planted clustered pair.
+- Holm correction across pairs: `p_holm` in `results.json`, and `--pairs` over 20 null pairs.
 - `python3 -m evalvalidity --calibrate`: false positive count of the exact test on 2000 null pairs against a binomial bound; exit 1 above it.
-- Holm correction across pairs: `p_holm` in results.json, and `--pairs` over 20 null pairs.
-- `agreement` flag per pair (exact test decides, bootstrap interval is descriptive); UNDERPOWERED reworded as a winner's-curse guard.
-- Clopper-Pearson one-sided bounds: false positive upper bound and recall lower bound in the contamination table.
+- `agreement` flag per pair: the exact test decides, the bootstrap interval is descriptive.
+- Clopper-Pearson one-sided bounds on false positives and recall in the contamination table.
 - Within-set duplicates in the eval set: groups recovered and effective n (`data/eval_dupes.jsonl`).
+- Twelve mutants, one or more per feature; the run prints `mutation score N/N`.
+
+### Changed
+
+- The `UNDERPOWERED` rule is described as a winner's-curse guard.
+- Limitations updated: clustered items are handled when cluster ids are supplied.
+
+### Fixed
+
+- Mutants run on a temp copy of the repo, so the real tree is never written.

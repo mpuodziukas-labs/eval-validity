@@ -4,7 +4,7 @@
 
 Quickstart: `bash scripts/verify.sh` prints `GREEN` (details: [Reproduce](#reproduce)).
 
-Decide whether an eval result can be trusted before anyone cites it. Standard library only, no network, no model call in CI.
+Decide whether an eval result can be trusted before anyone cites it. Scope: paired 0/1 accuracy and lexical leakage only. Standard library only, no network, no model call in CI.
 
 All data in this repository is SYNTHETIC. It is generated from fixed seeds by `evalvalidity/gen_data.py` and every record carries `"label": "SYNTHETIC"`. No real model or real dataset was measured.
 
@@ -14,9 +14,10 @@ All data here is synthetic, generated from fixed seeds, and every record is labe
 
 ## What it checks
 
-1. Model A vs model B on per-item 0/1 correctness: exact McNemar test (binomial on the discordant pairs), a seeded paired bootstrap CI on the accuracy difference (10000 resamples), and the minimum detectable effect (MDE) for the observed n and discordant rate. Each pair also gets `agreement`, `AGREE` or `DISAGREE`: whether the CI excluding 0 matches p below alpha. The exact test decides; the bootstrap interval is descriptive. Verdict: `SIGNIFICANT`, `NOT_SIGNIFICANT` or `UNDERPOWERED`. A pair is `UNDERPOWERED` when its MDE exceeds `max_mde` in `thresholds.json`, whatever its p-value.
-2. Contamination between an eval set and a reference corpus: exact hash after normalization, per-item word 13-gram overlap rate, and near-duplicate detection with a hand-written MinHash (128 permutations, word 3-shingles, Jaccard threshold 0.7). Verdict per item: `CLEAN`, `OVERLAP` or `DUPLICATE`.
-3. Gate (`thresholds.json`): exit 1 if contaminated items exceed `contaminated_floor`, or if a pair that claims significance is `UNDERPOWERED`.
+1. Model A vs model B on per-item 0/1 correctness: exact McNemar test (binomial on the discordant pairs), a seeded paired bootstrap CI on the accuracy difference (10000 resamples), and the minimum detectable effect (MDE) for the observed n and discordant rate. Each pair also gets `agreement`, `AGREE` or `DISAGREE`: whether the CI excluding 0 matches p below alpha. The exact test decides; the bootstrap interval is descriptive. Verdict: `SIGNIFICANT`, `NOT_SIGNIFICANT` or `UNDERPOWERED`. A pair is `UNDERPOWERED` when its MDE exceeds `max_mde` in `thresholds.json`, whatever its p-value. When a pair supplies `clusters` (for example several questions on one passage), the verdict also needs a cluster bootstrap CI that excludes 0; a pair that is significant per item but not per cluster gets `NOT_SIGNIFICANT_CLUSTERED`, and the design effect (cluster bootstrap variance over item bootstrap variance) is reported. Across all pairs in a run, `SIGNIFICANT` needs the Holm-adjusted p below alpha; `results.json` carries `p_value` (raw) and `p_holm`.
+2. Contamination between an eval set and a reference corpus: exact hash after normalization, per-item word 13-gram overlap rate, and near-duplicate detection with a hand-written MinHash (128 permutations, word 3-shingles, Jaccard threshold 0.7). Verdict per item: `CLEAN`, `OVERLAP` or `DUPLICATE`. Counts are reported with exact one-sided Clopper-Pearson bounds, because 0 false positives in 50 clean items is not a rate of zero. Duplicates inside the eval set (same checks, item against item) are grouped and reported as an effective n.
+3. Gate (`thresholds.json`): exit 1 if contaminated items exceed `contaminated_floor`, or if a pair that claims significance is `UNDERPOWERED` or `NOT_SIGNIFICANT_CLUSTERED` (the failure line names the design effect).
+4. Calibration of the test itself: `python3 -m evalvalidity --calibrate` counts false positives of the exact McNemar test on null pairs and exits 1 above the binomial bound for a valid test at alpha.
 
 ## Measured results
 
@@ -62,11 +63,15 @@ An eval gate is only useful if it can fail. Each row names a question a reviewer
 
 | if you ask | then run | it prints |
 |---|---|---|
-| do the tests catch a real bug, or only pass? | `make mutants` | `mutants 5/5 caught`: five one-line bugs (wrong McNemar tail, flipped power rule, no lowercasing, dead overlap flag, gate that always passes) are planted one at a time, and each makes the tests fail |
+| do the tests catch a real bug, or only pass? | `make mutants` | `mutants 12/12 caught` and `mutation score 12/12`: twelve one-line bugs (listed in `scripts/mutants.py`) are planted one at a time, and each makes the tests fail |
+| is the mutation run safe to repeat? | `make mutants` | mutants are planted in a temp copy of the repo; `git status --porcelain` and the source hashes are unchanged during and after the run (a test checks this) |
+| does the test treat clustered items correctly? | `python3 -m pytest -q tests/test_stats.py tests/test_gate.py` | the planted `clustered` pair is significant per item and not per cluster; a pair with a real cluster-level gap stays `SIGNIFICANT`; identity clusters equal the paired bootstrap |
+| do many comparisons produce false alarms? | `python3 -m evalvalidity --pairs data/pairs_many.json` | `SIGNIFICANT after Holm 0/20` while 2 of 20 null pairs are raw significant |
+| is the significance test itself calibrated? | `python3 -m evalvalidity --calibrate` | false positives on 2000 null pairs against a binomial bound; a one-tailed McNemar fails it |
 | does the detector find what it claims to find? | `python3 -m evalvalidity --selftest` | `selftest 5/5`: four planted defects are each caught and one clean control passes |
 | can the gate actually fail? | `bash scripts/verify.sh` | `GREEN`: the script asserts the shipped run exits 1 on the planted leaks and the underpowered claim |
 | is the run reproducible? | `bash scripts/verify.sh` | the same script checks that two runs write byte-identical `results.json` |
-| do the published numbers match the code? | `python3 -m pytest -q` | `24 passed`: the tests fail if the tables above drift from the measured output |
+| do the published numbers match the code? | `python3 -m pytest -q` | all tests pass: the tests fail if the tables above drift from the measured output |
 
 These checks test the checks, not the world: the bugs and leaks are planted by the same author, so a pass shows the suite catches these defects, not every defect. See Limitations.
 
@@ -79,7 +84,11 @@ These checks test the checks, not the world: the bugs and leaks are planted by t
 - One seed per pair. The `no_gap` pair is non-significant for this seed; a different seed would be significant about 5 percent of the time by design of the test.
 - Contamination checks are lexical. Paraphrased leaks, translated leaks and leaks through a corpus you do not hold are invisible. Items shorter than 13 words have no 13-grams and get an overlap rate of 0.
 - MinHash is an estimate (about 0.035 standard error at Jaccard 0.8 with 128 permutations); items near the 0.7 threshold can flip with the seed.
-- Per-item correctness is assumed independent across items. Clustered items (several questions on one passage) make the p-values too small.
+- Per-item correctness is assumed independent unless you supply cluster ids. The cluster bootstrap needs them from you; the tool does not infer clusters.
+- Holm is conservative: it controls the chance of any false positive across the run and gives up power to do so.
+- The calibration covers the null generator shipped here only (a shared per-item difficulty term plus noise), not the error structure of real models.
+- The clustered pair and the 20 null pairs use seeds chosen to show a failure; they illustrate the checks and are not typical draws.
+- Within-set duplicate detection is lexical, like the contamination checks.
 
 ## Reproduce
 

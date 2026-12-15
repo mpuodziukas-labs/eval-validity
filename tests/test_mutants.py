@@ -39,3 +39,12 @@ def test_mutant_runs_on_a_copy_never_in_place():
     assert seen["copy"].resolve() != ROOT
     assert not seen["copy"].exists()
     assert porcelain() == before_status and sha(rel) == before_sha
+
+
+def test_readme_mutation_score_matches_listed_mutants():
+    m = load_runner()
+    n = len(m.MUTANTS)
+    assert n >= 12
+    readme = (ROOT / "README.md").read_text()
+    assert "`mutants %d/%d caught`" % (n, n) in readme
+    assert "`mutation score %d/%d`" % (n, n) in readme
