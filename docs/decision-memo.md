@@ -4,7 +4,7 @@ All data in this repo is synthetic. This memo describes what the gate does on th
 
 ## Decision
 
-Whether a paired accuracy comparison (model A vs model B) and its eval set may be cited. The gate answers per run: exit 0 means no check fired, exit 1 means at least one did. Exit 0 is the minimum for citing, not proof that the result is true.
+Cite a paired accuracy comparison (model A vs model B) and its eval set only if the gate exits 0; hold it if any check fails. The gate answers per run: exit 0 means no check fired, exit 1 means at least one did. Exit 0 is the minimum for citing, not proof that the result is true.
 
 ## Owner role
 
@@ -14,18 +14,18 @@ The role that publishes eval claims (called the eval owner here). The repo does 
 
 All values are in `thresholds.json`.
 
-| check | threshold |
-|---|---|
-| significance | exact McNemar p below `alpha` 0.05, Holm-adjusted across the pairs in the run |
-| power | `UNDERPOWERED` when the minimum detectable effect exceeds `max_mde` 0.08 |
-| clusters | `NOT_SIGNIFICANT_CLUSTERED` when cluster ids are supplied and the cluster bootstrap CI includes 0 |
-| contamination | `contaminated_floor` 0: any eval item that is `OVERLAP` (13-gram rate at or above 0.05) or `DUPLICATE` (exact hash, or MinHash Jaccard at or above 0.7) fails the run |
-| short items | `max_too_short_share` 0.1: an item under 13 words gets `TOO_SHORT`; the run fails only if more than 10 percent of items are `TOO_SHORT` |
-| calibration | `--calibrate` runs 5 seeds of 2000 null pairs and fails if any seed is above the binomial bound (120) |
+| check | threshold | command that prints it |
+|---|---|---|
+| significance | exact McNemar p below `alpha` 0.05, Holm-adjusted across the pairs in the run | | `python3 -m json.tool thresholds.json` |
+| power | `UNDERPOWERED` when the minimum detectable effect exceeds `max_mde` 0.08 | | `python3 -m json.tool thresholds.json` |
+| clusters | `NOT_SIGNIFICANT_CLUSTERED` when cluster ids are supplied and the cluster bootstrap CI includes 0 | | `python3 -m json.tool thresholds.json` |
+| contamination | `contaminated_floor` 0: any eval item that is `OVERLAP` (13-gram rate at or above 0.05) or `DUPLICATE` (exact hash, or MinHash Jaccard at or above 0.7) fails the run | | `python3 -m json.tool thresholds.json` |
+| short items | `max_too_short_share` 0.1: an item under 13 words gets `TOO_SHORT`; the run fails only if more than 10 percent of items are `TOO_SHORT` | | `python3 -m json.tool thresholds.json` |
+| calibration | `--calibrate` runs 5 seeds of 2000 null pairs and fails if any seed is above the binomial bound (120) | | `python3 -m evalvalidity --calibrate` |
 
 ## Action on breach
 
-`TOO_SHORT` does not block by itself. Such an item has no 13-gram, so its overlap rate of 0 says nothing about leakage. It is counted and printed instead of being read as `CLEAN`, and a person decides whether to cite a set with a few of them. The share cap stops a set made mostly of short items from passing unchecked. The 0.1 cap is a project choice, not a standard.
+`TOO_SHORT` does not block by itself. Such an item has no 13-gram, so its overlap rate of 0 says nothing about leakage. It is counted and printed instead of being read as `CLEAN`, and a person decides whether to cite a set with a few of them. The share cap stops a set made mostly of short items from passing unchecked. The 0.1 cap (`python3 -m json.tool thresholds.json` prints it) is a project choice, not a standard.
 
 The repo's action is mechanical: the gate prints one `FAIL` line per breach and exits 1. The rule this memo adds is a policy, not something the repo enforces: do not cite the pair or the eval set until a rerun exits 0. To clear a breach, remove the flagged items or collect more items, then rerun.
 
@@ -48,9 +48,9 @@ gate exit 1
 
 ## Limits
 
-- The leaks are planted by the author of the detector. Recovering 10 of 10 planted leaks shows the detector finds what it was built to find.
+- The leaks are planted by the author of the detector. Recovering all planted leaks (`python3 -m evalvalidity --out $TMPDIR/results.json` prints `10 items above floor 0`) shows the detector finds what it was built to find.
 - Contamination checks are lexical. A paraphrased leak passes (reproduced in `docs/risk-brief.md`). Shared boilerplate can fail a clean item (also reproduced there).
-- An item under 13 words is not checked for partial overlap. An exact or near copy of a corpus text is still `DUPLICATE`; a short item embedded in a longer corpus text is `TOO_SHORT`.
+- An item shorter than `ngram_n` (`python3 -m json.tool thresholds.json`) is not checked for partial overlap. An exact or near copy of a corpus text is still `DUPLICATE`; a short item embedded in a longer corpus text is `TOO_SHORT`.
 - Items are treated as independent unless the caller supplies cluster ids. The tool does not infer them.
 - `max_mde` is a project choice, not a standard.
-- Scope is paired 0/1 accuracy and lexical leakage. Nothing else is checked.
+- Scope is paired binary accuracy and lexical leakage. Nothing else is checked.

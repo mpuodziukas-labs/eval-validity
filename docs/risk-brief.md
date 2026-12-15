@@ -2,14 +2,14 @@
 
 All data in this repo is synthetic and the leaks are planted by the author of the detector. Nothing here was measured on a real model or dataset.
 
-## What it does not detect
+## Limits: what it does not detect
 
 - A paraphrased leak. The check is lexical, so an eval item that reworks a corpus passage word by word can pass as `CLEAN`. Reproduced below (false pass).
 - A translated leak, or a leak through a corpus you do not hold.
 - A clean item that shares a long standard passage with the corpus, such as a shared instruction text. It is flagged `OVERLAP` and fails the run. Reproduced below (false fail).
 - Correlated items when no cluster ids are given. The tool does not infer clusters.
 - Real model error structure. The calibration covers only the shipped null generator.
-- Items shorter than 13 words have no 13-grams. They get `TOO_SHORT`, not `CLEAN`, and are not checked for partial overlap. The run fails only if more than `max_too_short_share` (0.1) of the items are `TOO_SHORT`.
+- Items shorter than 13 words have no 13-grams. They get `TOO_SHORT`, not `CLEAN`, and are not checked for partial overlap. The run fails only if more than `max_too_short_share` (0.1, printed by `python3 -m json.tool thresholds.json`) of the items are `TOO_SHORT`.
 
 ## What can go wrong
 
@@ -27,7 +27,7 @@ All data in this repo is synthetic and the leaks are planted by the author of th
 
 - Paraphrase and translation leaks pass the contamination check.
 - Boilerplate shared with the corpus fails clean items, so a failed run needs a human read of the flagged items.
-- The thresholds (`max_mde` 0.08, `ngram_flag` 0.05, `jaccard_dup` 0.7) are project choices. A different choice changes both error counts below.
+- The thresholds (`max_mde` 0.08, `ngram_flag` 0.05, `jaccard_dup` 0.7) are project choices (`python3 -m json.tool thresholds.json` prints them). A different choice changes both error counts below.
 - The calibration covers 5 seeds of one null generator. All five counts stay under the bound, which does not make the test valid for real model errors.
 - One seed per pair. A null pair can still come out significant about 5 percent of the time by design of the test.
 
@@ -49,7 +49,7 @@ FAIL underpowered_claim: small_n (n=30, mde=0.2088)
 gate exit 1
 ```
 
-The MDE of 0.2088 is above 0.08, so the claim is refused whatever the p-value. The raw McNemar p is 0.0625 and the Holm p is 0.125. Action under the policy: do not cite `small_n`. Collect more items and rerun.
+The MDE of 0.2088 is above 0.08, so the claim is refused whatever the p-value. The raw McNemar p is 0.0625 and the Holm p is 0.125. Action under the policy: do not cite `small_n`. Collect more items and rerun. `python3 -m evalvalidity --out $TMPDIR/results.json` prints the MDE and the p-values.
 
 ## False pass
 
