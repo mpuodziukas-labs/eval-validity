@@ -40,7 +40,19 @@ def run(data_dir, config_path, out_path):
     bad = counts["OVERLAP"] + counts["DUPLICATE"]
     if bad > cfg["contaminated_floor"]:
         failures.append("contamination: %d items above floor %d" % (bad, cfg["contaminated_floor"]))
-    res = {"label": "SYNTHETIC", "pairs": prs, "failures": failures, "exit": 1 if failures else 0,
+    dupes = None
+    dpath = os.path.join(data_dir, "eval_dupes.jsonl")
+    if os.path.exists(dpath):
+        ditems = _jsonl(dpath)
+        found = [sorted(g) for g in contam.within_set_duplicates(ditems, cfg)]
+        want = {}
+        for i in ditems:
+            if i["planted"] != "none":
+                want.setdefault(i["planted"], []).append(i["id"])
+        hit = sum(sorted(v) in found for v in want.values())
+        dupes = {"n": len(ditems), "effective_n": contam.effective_n(ditems, found),
+                 "groups_recovered": "%d/%d" % (hit, len(want)), "extra_groups": len(found) - hit}
+    res = {"label": "SYNTHETIC", "pairs": prs, "failures": failures, "exit": 1 if failures else 0, "eval_dupes": dupes,
            "contamination": {"counts": counts, "contaminated": bad,
                              "floor": cfg["contaminated_floor"], "n_items": len(items),
                              "planted_recovered": "%d/%d" % (ok, len(planted)),
@@ -101,6 +113,10 @@ def table_lines(res):
              "| %d/%d | %.1f%% | %s | %.1f%% |" % (
                  c["clean_false_positives"], c["clean_n"], 100 * c["clean_fp_upper"],
                  c["planted_recovered"], 100 * c["recall_lower"])]
+    d = res.get("eval_dupes")
+    if d:
+        rows += ["", "eval_dupes: groups %s recovered, effective n %d/%d"
+                 % (d["groups_recovered"], d["effective_n"], d["n"])]
     return rows
 
 

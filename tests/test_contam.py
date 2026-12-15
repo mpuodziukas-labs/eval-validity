@@ -53,3 +53,28 @@ def test_classify_three_verdicts():
              {"id": "ex", "text": src.upper() + "!!"}]
     out = {r["id"]: r["verdict"] for r in contam.classify_items(items, corpus, CFG)}
     assert out == {"dup": "DUPLICATE", "ov": "OVERLAP", "ok": "CLEAN", "ex": "DUPLICATE"}
+
+
+def test_within_set_duplicates_planted_groups():
+    base = " ".join(W[:30])
+    near = " ".join(W[:15] + ["zzz"] + W[16:30])
+    other = " ".join(W[10:40])
+    items = [{"id": "a", "text": base}, {"id": "b", "text": base.upper() + "!!"},
+             {"id": "c", "text": other}, {"id": "d", "text": near},
+             {"id": "e", "text": " ".join("y%d" % i for i in range(30))}]
+    groups = contam.within_set_duplicates(items, CFG)
+    assert groups == [["a", "b", "d"]]
+    assert contam.effective_n(items, groups) == 3
+
+
+def test_within_set_duplicates_clean_set_has_no_groups():
+    items = [{"id": "i%d" % i, "text": " ".join("t%d_%d" % (i, j) for j in range(30))}
+             for i in range(10)]
+    assert contam.within_set_duplicates(items, CFG) == []
+    assert contam.effective_n(items, []) == 10
+
+
+def test_within_set_duplicates_short_exact_items():
+    items = [{"id": "a", "text": "Hi there"}, {"id": "b", "text": "hi  THERE!"},
+             {"id": "c", "text": "other"}]
+    assert contam.within_set_duplicates(items, CFG) == [["a", "b"]]

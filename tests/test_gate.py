@@ -161,3 +161,28 @@ def test_contamination_bounds_from_counts(tmp_path):
     assert c["clean_n"] == 50 and c["clean_false_positives"] == 0
     assert round(c["clean_fp_upper"], 4) == 0.0582
     assert round(c["recall_lower"], 3) == 0.741
+
+
+def test_eval_dupes_three_groups_recovered(tmp_path):
+    run_gate(DATA, tmp_path / "r.json")
+    d = json.loads((tmp_path / "r.json").read_text())["eval_dupes"]
+    assert d["groups_recovered"] == "3/3" and d["n"] == 40 and d["effective_n"] == 36
+    assert d["extra_groups"] == 0
+
+
+def test_eval_dupes_data_label_and_regen():
+    rows = [json.loads(x) for x in (DATA / "eval_dupes.jsonl").read_text().splitlines()]
+    assert len(rows) == 40 and all(r["label"] == "SYNTHETIC" for r in rows)
+    assert {r["planted"] for r in rows} == {"none", "dup_a", "dup_b", "dup_c"}
+
+
+def test_eval_dupes_regenerates_identically(tmp_path):
+    gen_data.main(str(tmp_path))
+    assert (tmp_path / "eval_dupes.jsonl").read_bytes() == (DATA / "eval_dupes.jsonl").read_bytes()
+
+
+def test_existing_eval_set_has_no_within_set_duplicates():
+    from evalvalidity import contam
+    cfg = json.loads(CFG.read_text())
+    items = [json.loads(x) for x in (DATA / "eval.jsonl").read_text().splitlines()]
+    assert contam.within_set_duplicates(items, cfg) == []

@@ -22,6 +22,7 @@ MUTANTS = [
     ("evalvalidity/stats.py", "min(1.0, (m - rank) * pvalues[i])", "min(1.0, pvalues[i])"),
     ("evalvalidity/stats.py", "\"AGREE\" if (p < cfg[\"alpha\"]) == (lo > 0 or hi < 0) else \"DISAGREE\"", "\"AGREE\""),
     ("evalvalidity/stats.py", "    return (lo + hi) / 2\n\n\ndef clopper_pearson_lower", "    return k / n\n\n\ndef clopper_pearson_lower"),
+    ("evalvalidity/contam.py", "est_jaccard(sigs[i], sigs[j]) >= cfg[\"jaccard_dup\"]", "est_jaccard(sigs[i], sigs[j]) >= 0"),
     ("evalvalidity/stats.py", "sums, sizes = _cluster_units(a, b, clusters)",
      "sums, sizes = _cluster_units(a, b, list(range(len(a))))"),
 ]

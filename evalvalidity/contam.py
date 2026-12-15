@@ -78,3 +78,34 @@ def classify_items(items, corpus, cfg):
         out.append({"id": item["id"], "verdict": verdict, "exact": ex,
                     "ngram_rate": round(rate, 6), "max_jaccard": round(jac, 6)})
     return out
+
+
+def within_set_duplicates(items, cfg):
+    """Groups of eval items that are exact (after normalization) or near duplicates of each other."""
+    k = cfg["shingle_k"]
+    perms = make_perms(cfg["minhash_perms"], cfg["minhash_seed"])
+    keys = [hashlib.sha256(normalize(i["text"]).encode()).hexdigest() for i in items]
+    sigs = [signature(s, perms) if s else None for s in (shingles(i["text"], k) for i in items)]
+    parent = list(range(len(items)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            same = keys[i] == keys[j] or (
+                sigs[i] and sigs[j] and est_jaccard(sigs[i], sigs[j]) >= cfg["jaccard_dup"])
+            if same:
+                parent[find(j)] = find(i)
+    groups = {}
+    for i, item in enumerate(items):
+        groups.setdefault(find(i), []).append(item["id"])
+    return [g for g in groups.values() if len(g) > 1]
+
+
+def effective_n(items, groups):
+    """Items minus the redundant members of each duplicate group."""
+    return len(items) - sum(len(g) - 1 for g in groups)

@@ -103,6 +103,28 @@ def build_text(seed=11):
     return ev, corp
 
 
+def build_dupes(seed=21):
+    """40 eval items with 3 planted within-set duplicate groups: a pair that is exact after
+    normalization (dup_a), a pair with one word changed (dup_b), and a triple (dup_c)."""
+    rng = random.Random(seed)
+    voc = vocab(rng)
+    base = [words(rng, voc, 28) for _ in range(36)]
+
+    def changed(w, i):
+        w = list(w)
+        w[14] = "zzq" + str(i)
+        return sentence(w)
+
+    rows = [(sentence(w), "none") for w in base[3:]]
+    rows += [(sentence(base[0]), "dup_a"), ("  ".join(base[0]).upper() + "!!", "dup_a"),
+             (sentence(base[1]), "dup_b"), (changed(base[1], 1), "dup_b"),
+             (sentence(base[2]), "dup_c"), ("  ".join(base[2]).upper() + "!!", "dup_c"),
+             (changed(base[2], 2), "dup_c")]
+    rng.shuffle(rows)
+    return [{"id": "d%03d" % i, "label": LABEL, "text": t, "planted": p}
+            for i, (t, p) in enumerate(rows)]
+
+
 def main(outdir="data"):
     os.makedirs(outdir, exist_ok=True)
     ev, corp = build_text()
@@ -114,7 +136,8 @@ def main(outdir="data"):
         f.write(json.dumps({"label": LABEL, "pairs": pairs}, sort_keys=True) + "\n")
     with open(os.path.join(outdir, "pairs_many.json"), "w") as f:
         f.write(json.dumps({"label": LABEL, "pairs": many_pairs()}, sort_keys=True) + "\n")
-    for name, rows in (("eval.jsonl", ev), ("corpus.jsonl", corp)):
+    for name, rows in (("eval.jsonl", ev), ("corpus.jsonl", corp),
+                       ("eval_dupes.jsonl", build_dupes())):
         with open(os.path.join(outdir, name), "w") as f:
             f.write("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
 
