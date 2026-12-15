@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 # prevents: a test suite that stays green while the source it covers is broken
-"""Plant single-line bugs one at a time; every one must make the tests fail.
-The source file is restored in a finally block."""
+"""Plant single-line bugs one at a time in a temp copy of the repo; every one must
+make the tests fail. The real tree is never written."""
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TESTS = [sys.executable, "-m", "pytest", "-q", "-x"]
+COPY = ["evalvalidity", "tests", "data", "scripts", "thresholds.json", "pytest.ini",
+        "README.md", "SPEC.md", "Makefile"]
+TESTS = [sys.executable, "-m", "pytest", "-q", "-x", "--ignore=tests/test_mutants.py"]
 MUTANTS = [
     ("evalvalidity/stats.py", "return min(1.0, 2 * tail / 2 ** n)", "return min(1.0, tail / 2 ** n)"),
     ("evalvalidity/stats.py", "if m > cfg[\"max_mde\"]:", "if m < cfg[\"max_mde\"]:"),
@@ -17,25 +21,41 @@ MUTANTS = [
 ]
 
 
-def main():
-    caught = 0
-    for rel, old, new in MUTANTS:
-        path = os.path.join(ROOT, rel)
+def run_one(rel, old, new, hook=None, pytest_args=()):
+    """Plant one mutant in a temp copy, run the tests there, return True if they fail."""
+    tmp = tempfile.mkdtemp(prefix="mutant-", dir=os.environ.get("TMPDIR"))
+    try:
+        for name in COPY:
+            src = os.path.join(ROOT, name)
+            if os.path.isdir(src):
+                shutil.copytree(src, os.path.join(tmp, name),
+                                ignore=shutil.ignore_patterns("__pycache__"))
+            elif os.path.exists(src):
+                shutil.copy2(src, os.path.join(tmp, name))
+        path = os.path.join(tmp, rel)
         with open(path) as f:
             orig = f.read()
         if orig.count(old) != 1:
-            print("mutant anchor not found exactly once: %s %r" % (rel, old))
-            return 2
-        try:
-            with open(path, "w") as f:
-                f.write(orig.replace(old, new))
-            rc = subprocess.run(TESTS, cwd=ROOT, capture_output=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1")).returncode
-        finally:
-            with open(path, "w") as f:
-                f.write(orig)
-        print("%s: %s" % (rel, "caught" if rc else "SURVIVED"))
-        caught += rc != 0
+            raise SystemExit("mutant anchor not found exactly once: %s %r" % (rel, old))
+        with open(path, "w") as f:
+            f.write(orig.replace(old, new))
+        if hook:
+            hook(tmp)
+        cmd = TESTS + list(pytest_args)
+        return subprocess.run(cmd, cwd=tmp, capture_output=True,
+                              env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1")).returncode != 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main():
+    caught = 0
+    for rel, old, new in MUTANTS:
+        ok = run_one(rel, old, new)
+        print("%s: %s" % (rel, "caught" if ok else "SURVIVED"))
+        caught += ok
     print("mutants %d/%d caught" % (caught, len(MUTANTS)))
+    print("mutation score %d/%d (list in scripts/mutants.py)" % (caught, len(MUTANTS)))
     return 0 if caught == len(MUTANTS) else 1
 
 
