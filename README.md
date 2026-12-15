@@ -44,6 +44,10 @@ Produced by the command below. The tests fail if these tables drift from the mea
 |---|---|---|---|---|---|
 | 60 | 50 | 4 | 6 | 10/10 | 0 |
 
+| clean false positives | 95% upper bound | planted recovered | 95% lower bound on recall |
+|---|---|---|---|
+| 0/50 | 5.8% | 10/10 | 74.1% |
+
 Calibration of the test itself, from `python3 -m evalvalidity --calibrate` (2000 null pairs, no true gap, n=400 each): `calibration: false positives 63/2000 at alpha 0.05, 97.5% bound for a valid test 120 PASS`. An exact test is conservative, so the count sits below the nominal 5 percent.
 
 Many comparisons, from `python3 -m evalvalidity --pairs data/pairs_many.json` (20 pairs with no true gap, n=400 each, Holm correction across the 20): `many pairs: SIGNIFICANT after Holm 0/20, raw p below alpha 2/20`. Both raw hits also have a bootstrap CI that excludes 0, so without the correction they would be reported as significant.

@@ -1,3 +1,4 @@
+import math
 import random
 
 import pytest
@@ -180,3 +181,26 @@ def test_agreement_flag_both_directions():
     sn = gen_data.pair(303, 30, 0.80, 0.60, "small_n", True)
     r = stats.evaluate_pair(sn["a"], sn["b"], dict(CFG, seed=20261105, bootstrap_resamples=10000))
     assert r["ci_lo"] > 0 and r["p_value"] > 0.05 and r["agreement"] == "DISAGREE"
+
+
+def _cdf(k, n, p):
+    return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k + 1))
+
+
+def test_clopper_pearson_upper_closed_form_and_edges():
+    assert stats.clopper_pearson_upper(0, 50) == pytest.approx(1 - 0.05 ** (1 / 50), abs=1e-9)
+    assert round(stats.clopper_pearson_upper(0, 50), 4) == 0.0582
+    assert stats.clopper_pearson_upper(50, 50) == 1.0
+
+
+def test_clopper_pearson_upper_solves_the_binomial_tail():
+    for k, n in ((3, 20), (5, 20), (1, 60), (30, 60)):
+        u = stats.clopper_pearson_upper(k, n)
+        assert _cdf(k, n, u) == pytest.approx(0.05, abs=1e-9)
+        assert u > k / n
+
+
+def test_clopper_pearson_lower_all_recovered():
+    assert stats.clopper_pearson_lower(10, 10) == pytest.approx(0.05 ** (1 / 10), abs=1e-9)
+    assert round(stats.clopper_pearson_lower(10, 10), 3) == 0.741
+    assert stats.clopper_pearson_lower(0, 10) == 0.0

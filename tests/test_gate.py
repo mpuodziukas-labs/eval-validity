@@ -153,3 +153,11 @@ def test_agreement_small_n_disagrees_others_agree(tmp_path):
     assert ag["real_gap"] == "AGREE" and ag["no_gap"] == "AGREE"
     small = [p for p in res["pairs"] if p["name"] == "small_n"][0]
     assert small["ci_lo"] > 0 and small["p_value"] > 0.05
+
+
+def test_contamination_bounds_from_counts(tmp_path):
+    run_gate(DATA, tmp_path / "r.json")
+    c = json.loads((tmp_path / "r.json").read_text())["contamination"]
+    assert c["clean_n"] == 50 and c["clean_false_positives"] == 0
+    assert round(c["clean_fp_upper"], 4) == 0.0582
+    assert round(c["recall_lower"], 3) == 0.741

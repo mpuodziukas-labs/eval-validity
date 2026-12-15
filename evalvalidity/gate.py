@@ -35,6 +35,8 @@ def run(data_dir, config_path, out_path):
     counts = {v: sum(r["verdict"] == v for r in recs) for v in ("CLEAN", "OVERLAP", "DUPLICATE")}
     planted = [(i, r) for i, r in zip(items, recs) if i["planted"] != "none"]
     ok = sum(r["verdict"] == EXPECTED[i["planted"]] for i, r in planted)
+    clean = [r for i, r in zip(items, recs) if i["planted"] == "none"]
+    fp = sum(r["verdict"] != "CLEAN" for r in clean)
     bad = counts["OVERLAP"] + counts["DUPLICATE"]
     if bad > cfg["contaminated_floor"]:
         failures.append("contamination: %d items above floor %d" % (bad, cfg["contaminated_floor"]))
@@ -42,9 +44,9 @@ def run(data_dir, config_path, out_path):
            "contamination": {"counts": counts, "contaminated": bad,
                              "floor": cfg["contaminated_floor"], "n_items": len(items),
                              "planted_recovered": "%d/%d" % (ok, len(planted)),
-                             "clean_false_positives": sum(
-                                 r["verdict"] != "CLEAN" for i, r in zip(items, recs)
-                                 if i["planted"] == "none"),
+                             "clean_false_positives": fp, "clean_n": len(clean),
+                             "clean_fp_upper": stats.clopper_pearson_upper(fp, len(clean)),
+                             "recall_lower": stats.clopper_pearson_lower(ok, len(planted)),
                              "flagged": [r for r in recs if r["verdict"] != "CLEAN"]}}
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w") as f:
@@ -94,6 +96,11 @@ def table_lines(res):
              "| %d | %d | %d | %d | %s | %d |" % (
                  c["n_items"], c["counts"]["CLEAN"], c["counts"]["OVERLAP"],
                  c["counts"]["DUPLICATE"], c["planted_recovered"], c["clean_false_positives"])]
+    rows += ["", "| clean false positives | 95% upper bound | planted recovered | 95% lower bound on recall |",
+             "|---|---|---|---|",
+             "| %d/%d | %.1f%% | %s | %.1f%% |" % (
+                 c["clean_false_positives"], c["clean_n"], 100 * c["clean_fp_upper"],
+                 c["planted_recovered"], 100 * c["recall_lower"])]
     return rows
 
 

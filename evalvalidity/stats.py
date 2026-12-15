@@ -44,6 +44,26 @@ def holm(pvalues):
     return out
 
 
+def clopper_pearson_upper(k, n, level=0.95):
+    """Exact one-sided upper bound on a rate seen k times in n: the p where P(X <= k) = 1 - level."""
+    if k >= n:
+        return 1.0
+    lo, hi = 0.0, 1.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        cdf = sum(math.comb(n, i) * mid ** i * (1 - mid) ** (n - i) for i in range(k + 1))
+        if cdf > 1 - level:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def clopper_pearson_lower(k, n, level=0.95):
+    """Exact one-sided lower bound on a rate seen k times in n."""
+    return 1 - clopper_pearson_upper(n - k, n, level)
+
+
 def _cluster_units(a, b, clusters):
     if not len(a) == len(b) == len(clusters):
         raise ValueError("a, b and clusters must have equal length")
