@@ -19,7 +19,7 @@ All data in this repository is SYNTHETIC. It is generated from fixed seeds by `e
 python3 -m pytest -q
 ```
 
-Planted-bug run: `make selftest` runs `python3 -m evalvalidity --selftest` (four planted defects and one clean control, `selftest 5/5`) and then the mutation run (`mutation score 12/12`). `bash scripts/verify.sh` runs everything.
+Planted-bug run: `make selftest` runs `python3 -m evalvalidity --selftest` (four planted defects and one clean control, `selftest 5/5`) and then the mutation run (`mutation score 15/15`). `bash scripts/verify.sh` runs everything.
 
 ## Prior art
 
@@ -40,7 +40,7 @@ Limits first: this repo checks lexical leakage and paired 0/1 accuracy only, on 
 | Clean item sharing boilerplate with the corpus fails the run | `make false-fail` reproduces it | which flagged items are real leaks: a person reads the flagged list |
 | Significant claim on too few items or on clustered items | `UNDERPOWERED` and `NOT_SIGNIFICANT_CLUSTERED` fail the gate | clusters nobody supplied: the tool does not infer them |
 | The significance test drifts from its nominal error rate | `python3 -m evalvalidity --calibrate` exits 1 above the binomial bound | error structure of real models: calibration covers the shipped null generator only |
-| A source bug the tests miss | `make mutants` plants 12 bugs and requires each to fail the tests | bugs outside those 12 |
+| A source bug the tests miss | `make mutants` plants 15 bugs and requires each to fail the tests | bugs outside those 15 |
 
 ## Honesty Statement
 
@@ -49,9 +49,9 @@ All data here is synthetic, generated from fixed seeds, and every record is labe
 ## What it checks
 
 1. Model A vs model B on per-item 0/1 correctness: exact McNemar test (binomial on the discordant pairs), a seeded paired bootstrap CI on the accuracy difference (10000 resamples), and the minimum detectable effect (MDE) for the observed n and discordant rate. Each pair also gets `agreement`, `AGREE` or `DISAGREE`: whether the CI excluding 0 matches p below alpha. The exact test decides; the bootstrap interval is descriptive. Verdict: `SIGNIFICANT`, `NOT_SIGNIFICANT` or `UNDERPOWERED`. A pair is `UNDERPOWERED` when its MDE exceeds `max_mde` in `thresholds.json`, whatever its p-value. When a pair supplies `clusters` (for example several questions on one passage), the verdict also needs a cluster bootstrap CI that excludes 0; a pair that is significant per item but not per cluster gets `NOT_SIGNIFICANT_CLUSTERED`, and the design effect (cluster bootstrap variance over item bootstrap variance) is reported. Across all pairs in a run, `SIGNIFICANT` needs the Holm-adjusted p below alpha; `results.json` carries `p_value` (raw) and `p_holm`.
-2. Contamination between an eval set and a reference corpus: exact hash after normalization, per-item word 13-gram overlap rate, and near-duplicate detection with a hand-written MinHash (128 permutations, word 3-shingles, Jaccard threshold 0.7). Verdict per item: `CLEAN`, `OVERLAP` or `DUPLICATE`. Counts are reported with exact one-sided Clopper-Pearson bounds, because 0 false positives in 50 clean items is not a rate of zero. Duplicates inside the eval set (same checks, item against item) are grouped and reported as an effective n.
-3. Gate (`thresholds.json`): exit 1 if contaminated items exceed `contaminated_floor`, or if a pair that claims significance is `UNDERPOWERED` or `NOT_SIGNIFICANT_CLUSTERED` (the failure line names the design effect).
-4. Calibration of the test itself: `python3 -m evalvalidity --calibrate` counts false positives of the exact McNemar test on null pairs and exits 1 above the binomial bound for a valid test at alpha.
+2. Contamination between an eval set and a reference corpus: exact hash after normalization, per-item word 13-gram overlap rate, and near-duplicate detection with a hand-written MinHash (128 permutations, word 3-shingles, Jaccard threshold 0.7). Verdict per item: `CLEAN`, `OVERLAP`, `DUPLICATE` or `TOO_SHORT` (fewer than 13 words, so no 13-gram exists and an overlap rate of 0 would say nothing; an exact or near copy is still `DUPLICATE`). Counts are reported with exact one-sided Clopper-Pearson bounds, because 0 false positives in 50 clean items is not a rate of zero. Duplicates inside the eval set (same checks, item against item) are grouped and reported as an effective n.
+3. Gate (`thresholds.json`): exit 1 if contaminated items exceed `contaminated_floor`, or if `TOO_SHORT` items exceed `max_too_short_share` (0.1) of the eval set, or if a pair that claims significance is `UNDERPOWERED` or `NOT_SIGNIFICANT_CLUSTERED` (the failure line names the design effect).
+4. Calibration of the test itself: `python3 -m evalvalidity --calibrate` counts false positives of the exact McNemar test on null pairs for each of 5 seeds, prints the count per seed plus min and max, and exits 1 if any seed is above the binomial bound for a valid test at alpha.
 
 ## Measured results
 
@@ -75,9 +75,9 @@ Produced by the command below. The tests fail if these tables drift from the mea
 |---|---|---|---|---|
 | clustered | [+0.0150, +0.0775] | [-0.0025, +0.0900] | 2.18 | NOT_SIGNIFICANT_CLUSTERED |
 
-| eval items | CLEAN | OVERLAP | DUPLICATE | planted recovered | clean false positives |
-|---|---|---|---|---|---|
-| 60 | 50 | 4 | 6 | 10/10 | 0 |
+| eval items | CLEAN | OVERLAP | DUPLICATE | TOO_SHORT | planted recovered | clean false positives |
+|---|---|---|---|---|---|---|
+| 60 | 50 | 4 | 6 | 0 | 10/10 | 0 |
 
 | clean false positives | 95% upper bound | planted recovered | 95% lower bound on recall |
 |---|---|---|---|
@@ -85,7 +85,7 @@ Produced by the command below. The tests fail if these tables drift from the mea
 
 eval_dupes: groups 3/3 recovered, effective n 36/40
 
-Calibration of the test itself, from `python3 -m evalvalidity --calibrate` (2000 null pairs, no true gap, n=400 each): `calibration: false positives 63/2000 at alpha 0.05, 97.5% bound for a valid test 120 PASS`. An exact test is conservative, so the count sits below the nominal 5 percent.
+Calibration of the test itself, from `python3 -m evalvalidity --calibrate` (5 seeds of 2000 null pairs, no true gap, n=400 each): `calibration: false positives min 56 max 72 of 2000 per seed over 5 seeds at alpha 0.05, 97.5% bound for a valid test 120 PASS`. An exact test is conservative, so every count sits below the nominal 5 percent (100 of 2000).
 
 Many comparisons, from `python3 -m evalvalidity --pairs data/pairs_many.json` (20 pairs with no true gap, n=400 each, Holm correction across the 20): `many pairs: SIGNIFICANT after Holm 0/20, raw p below alpha 2/20`. Both raw hits also have a bootstrap CI that excludes 0, so without the correction they would be reported as significant.
 
@@ -97,11 +97,11 @@ An eval gate is only useful if it can fail. Each row names a question a reviewer
 
 | if you ask | then run | it prints |
 |---|---|---|
-| do the tests catch a real bug, or only pass? | `make mutants` | `mutants 12/12 caught` and `mutation score 12/12`: twelve one-line bugs (listed in `scripts/mutants.py`) are planted one at a time, and each makes the tests fail |
+| do the tests catch a real bug, or only pass? | `make mutants` | `mutants 15/15 caught` and `mutation score 15/15`: fifteen one-line bugs (listed in `scripts/mutants.py`) are planted one at a time, and each makes the tests fail |
 | is the mutation run safe to repeat? | `make mutants` | mutants are planted in a temp copy of the repo; `git status --porcelain` and the source hashes are unchanged during and after the run (a test checks this) |
 | does the test treat clustered items correctly? | `python3 -m pytest -q tests/test_stats.py tests/test_gate.py` | the planted `clustered` pair is significant per item and not per cluster; a pair with a real cluster-level gap stays `SIGNIFICANT`; identity clusters equal the paired bootstrap |
 | do many comparisons produce false alarms? | `python3 -m evalvalidity --pairs data/pairs_many.json` | `SIGNIFICANT after Holm 0/20` while 2 of 20 null pairs are raw significant |
-| is the significance test itself calibrated? | `python3 -m evalvalidity --calibrate` | false positives on 2000 null pairs against a binomial bound; a one-tailed McNemar fails it |
+| is the significance test itself calibrated? | `python3 -m evalvalidity --calibrate` | false positives on 2000 null pairs per seed, 5 seeds, against a binomial bound; a one-tailed McNemar fails it |
 | does the detector find what it claims to find? | `python3 -m evalvalidity --selftest` | `selftest 5/5`: four planted defects are each caught and one clean control passes |
 | can the gate actually fail? | `bash scripts/verify.sh` | `GREEN`: the script asserts the shipped run exits 1 on the planted leaks and the underpowered claim |
 | is the run reproducible? | `bash scripts/verify.sh` | the same script checks that two runs write byte-identical `results.json` |
@@ -116,7 +116,7 @@ These checks test the checks, not the world: the bugs and leaks are planted by t
 - MDE uses a normal approximation with the observed discordant rate, so it is itself an estimate and is noisy at small n.
 - The `UNDERPOWERED` rule is a winner's-curse guard. At small n, a result that reaches significance overstates the true gap (Type M error, Gelman and Carlin 2014), so the gate refuses the claim. It is not a post-hoc power calculation. `max_mde` (0.08) is a project choice, not a standard.
 - One seed per pair. The `no_gap` pair is non-significant for this seed; a different seed would be significant about 5 percent of the time by design of the test.
-- Contamination checks are lexical. Paraphrased leaks, translated leaks and leaks through a corpus you do not hold are invisible. Items shorter than 13 words have no 13-grams and get an overlap rate of 0.
+- Contamination checks are lexical. Paraphrased leaks, translated leaks and leaks through a corpus you do not hold are invisible. Items shorter than 13 words have no 13-grams, so they get `TOO_SHORT`, not `CLEAN`. They are counted and reported, they are not checked for partial overlap, and the run fails only above `max_too_short_share`.
 - MinHash is an estimate (about 0.035 standard error at Jaccard 0.8 with 128 permutations); items near the 0.7 threshold can flip with the seed.
 - Per-item correctness is assumed independent unless you supply cluster ids. The cluster bootstrap needs them from you; the tool does not infer clusters.
 - Holm is conservative: it controls the chance of any false positive across the run and gives up power to do so.

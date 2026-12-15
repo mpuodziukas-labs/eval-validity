@@ -39,9 +39,34 @@ def test_calibrate_cli_passes_fast():
                        capture_output=True, text=True)
     assert p.returncode == 0
     assert time.time() - t < 20
-    line = p.stdout.strip().splitlines()[-1]
-    assert line.startswith("calibration: false positives ") and "/2000 at alpha 0.05" in line
+    lines = p.stdout.strip().splitlines()
+    assert len([l for l in lines if l.startswith("calibration seed ")]) == 5
+    line = lines[-1]
+    assert line.startswith("calibration: false positives min ") and " max " in line
+    assert "of 2000 per seed over 5 seeds at alpha 0.05" in line
     assert line.endswith("PASS")
+
+
+def test_seed_spread_has_five_distinct_seeds_and_first_matches_single_run():
+    ks, count, bound = calibrate.run_seeds(CFG)
+    assert len(ks) == 5 and count == 2000 and bound == 120
+    assert ks[0] == calibrate.run(CFG)[0]
+    assert len(set(ks)) > 1
+    assert all(k <= bound for k in ks)
+
+
+def test_one_bad_seed_makes_the_run_exit_1(capsys):
+    calls = [0]
+
+    def bad_third_seed(a, b):
+        calls[0] += 1
+        return 0.0 if (calls[0] - 1) // calibrate.COUNT == 2 else 1.0
+
+    assert calibrate.main(CFG, mcnemar=bad_third_seed) == 1
+    out = capsys.readouterr().out
+    assert "calibration seed 2: false positives 2000/2000" in out
+    assert "seed 0: false positives 0/2000" in out
+    assert out.strip().splitlines()[-1].endswith("FAIL")
 
 
 def test_readme_calibration_line_matches_measured():

@@ -11,5 +11,6 @@
   "minhash_perms": 128,
   "minhash_seed": 7,
   "jaccard_dup": 0.7,
-  "contaminated_floor": 0
+  "contaminated_floor": 0,
+  "max_too_short_share": 0.1
 }

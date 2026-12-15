@@ -26,6 +26,9 @@ MUTANTS = [
     ("evalvalidity/stats.py", "cluster_sig = clusters is None or clo > 0 or chi < 0", "cluster_sig = True"),
     ("evalvalidity/stats.py", "sums, sizes = _cluster_units(a, b, clusters)",
      "sums, sizes = _cluster_units(a, b, list(range(len(a))))"),
+    ("evalvalidity/contam.py", "elif len(normalize(item[\"text\"]).split()) < n:", "elif False:"),
+    ("evalvalidity/gate.py", "if share > cfg[\"max_too_short_share\"]:", "if share > 1.0:"),
+    ("evalvalidity/calibrate.py", "ok = all(k <= bound for k in ks)", "ok = ks[0] <= bound"),
 ]
 
 

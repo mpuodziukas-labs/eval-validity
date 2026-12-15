@@ -73,6 +73,8 @@ def classify_items(items, corpus, cfg):
             verdict = "DUPLICATE"
         elif rate >= cfg["ngram_flag"]:
             verdict = "OVERLAP"
+        elif len(normalize(item["text"]).split()) < n:
+            verdict = "TOO_SHORT"  # no n-gram exists, so a zero overlap rate says nothing
         else:
             verdict = "CLEAN"
         out.append({"id": item["id"], "verdict": verdict, "exact": ex,

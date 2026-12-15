@@ -32,14 +32,18 @@ def run(data_dir, config_path, out_path):
             failures.append("clustered_claim: %s (design effect %.2f, cluster CI [%+.4f, %+.4f] includes 0)"
                             % (p["name"], r["design_effect"], r["cl_lo"], r["cl_hi"]))
     recs = contam.classify_items(items, corpus, cfg)
-    counts = {v: sum(r["verdict"] == v for r in recs) for v in ("CLEAN", "OVERLAP", "DUPLICATE")}
+    counts = {v: sum(r["verdict"] == v for r in recs) for v in ("CLEAN", "OVERLAP", "DUPLICATE", "TOO_SHORT")}
     planted = [(i, r) for i, r in zip(items, recs) if i["planted"] != "none"]
     ok = sum(r["verdict"] == EXPECTED[i["planted"]] for i, r in planted)
     clean = [r for i, r in zip(items, recs) if i["planted"] == "none"]
-    fp = sum(r["verdict"] != "CLEAN" for r in clean)
+    fp = sum(r["verdict"] in ("OVERLAP", "DUPLICATE") for r in clean)
     bad = counts["OVERLAP"] + counts["DUPLICATE"]
     if bad > cfg["contaminated_floor"]:
         failures.append("contamination: %d items above floor %d" % (bad, cfg["contaminated_floor"]))
+    share = counts["TOO_SHORT"] / len(items) if items else 0.0
+    if share > cfg["max_too_short_share"]:
+        failures.append("too_short: %d/%d items (share %.2f) above max_too_short_share %.2f"
+                        % (counts["TOO_SHORT"], len(items), share, cfg["max_too_short_share"]))
     dupes = None
     dpath = os.path.join(data_dir, "eval_dupes.jsonl")
     if os.path.exists(dpath):
@@ -103,11 +107,11 @@ def table_lines(res):
                 r["name"], r["ci_lo"], r["ci_hi"], r["cl_lo"], r["cl_hi"],
                 r["design_effect"], r["verdict"]))
     c = res["contamination"]
-    rows += ["", "| eval items | CLEAN | OVERLAP | DUPLICATE | planted recovered | clean false positives |",
-             "|---|---|---|---|---|---|",
-             "| %d | %d | %d | %d | %s | %d |" % (
+    rows += ["", "| eval items | CLEAN | OVERLAP | DUPLICATE | TOO_SHORT | planted recovered | clean false positives |",
+             "|---|---|---|---|---|---|---|",
+             "| %d | %d | %d | %d | %d | %s | %d |" % (
                  c["n_items"], c["counts"]["CLEAN"], c["counts"]["OVERLAP"],
-                 c["counts"]["DUPLICATE"], c["planted_recovered"], c["clean_false_positives"])]
+                 c["counts"]["DUPLICATE"], c["counts"]["TOO_SHORT"], c["planted_recovered"], c["clean_false_positives"])]
     rows += ["", "| clean false positives | 95% upper bound | planted recovered | 95% lower bound on recall |",
              "|---|---|---|---|",
              "| %d/%d | %.1f%% | %s | %.1f%% |" % (

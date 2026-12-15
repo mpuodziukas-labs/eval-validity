@@ -78,3 +78,19 @@ def test_within_set_duplicates_short_exact_items():
     items = [{"id": "a", "text": "Hi there"}, {"id": "b", "text": "hi  THERE!"},
              {"id": "c", "text": "other"}]
     assert contam.within_set_duplicates(items, CFG) == [["a", "b"]]
+
+
+def test_short_leaked_item_is_too_short_not_clean():
+    corpus = [{"id": "c0", "text": " ".join(W[:30])}]
+    short = " ".join(W[5:13])
+    assert len(short.split()) == 8
+    clean = " ".join("y%d" % i for i in range(30))
+    out = {r["id"]: r["verdict"] for r in contam.classify_items(
+        [{"id": "s", "text": short}, {"id": "ok", "text": clean}], corpus, CFG)}
+    assert out == {"s": "TOO_SHORT", "ok": "CLEAN"}
+
+
+def test_short_exact_copy_is_still_duplicate():
+    corpus = [{"id": "c0", "text": " ".join(W[:8])}]
+    out = contam.classify_items([{"id": "s", "text": " ".join(W[:8])}], corpus, CFG)
+    assert out[0]["verdict"] == "DUPLICATE"

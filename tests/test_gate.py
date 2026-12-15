@@ -186,3 +186,38 @@ def test_existing_eval_set_has_no_within_set_duplicates():
     cfg = json.loads(CFG.read_text())
     items = [json.loads(x) for x in (DATA / "eval.jsonl").read_text().splitlines()]
     assert contam.within_set_duplicates(items, cfg) == []
+
+
+def _short_dir(tmp_path, n_short, n_long=10):
+    import json as _j
+    long_ = lambda i: " ".join("w%d_%d" % (i, k) for k in range(30))
+    corpus = [{"id": "c0", "text": " ".join("z%d" % k for k in range(30))}]
+    items = [{"id": "s%d" % i, "planted": "none", "text": " ".join("z%d" % k for k in range(5, 13))}
+             for i in range(n_short)]
+    items += [{"id": "l%d" % i, "planted": "none", "text": long_(i)} for i in range(n_long)]
+    (tmp_path / "corpus.jsonl").write_text("".join(_j.dumps(c) + "\n" for c in corpus))
+    (tmp_path / "eval.jsonl").write_text("".join(_j.dumps(c) + "\n" for c in items))
+    (tmp_path / "pairs.json").write_text(_j.dumps({"pairs": [
+        {"name": "nc", "claim_significant": False, "a": [1, 0] * 20, "b": [1, 0] * 20}]}))
+    return tmp_path
+
+
+def test_too_short_share_above_max_fails_the_gate(tmp_path):
+    import json as _j
+    d = _short_dir(tmp_path, n_short=3)  # 3 of 13 items, planted 8-word leak
+    out = tmp_path / "r.json"
+    assert gate.run(str(d), str(ROOT / "thresholds.json"), str(out)) == 1
+    res = _j.loads(out.read_text())
+    assert res["contamination"]["counts"]["TOO_SHORT"] == 3
+    assert res["contamination"]["counts"]["CLEAN"] == 10
+    assert any(f.startswith("too_short:") for f in res["failures"])
+
+
+def test_too_short_share_at_or_below_max_is_reported_not_blocking(tmp_path):
+    import json as _j
+    d = _short_dir(tmp_path, n_short=1, n_long=19)  # 1 of 20 = 0.05
+    out = tmp_path / "r.json"
+    assert gate.run(str(d), str(ROOT / "thresholds.json"), str(out)) == 0
+    res = _j.loads(out.read_text())
+    assert res["contamination"]["counts"]["TOO_SHORT"] == 1
+    assert res["failures"] == []
