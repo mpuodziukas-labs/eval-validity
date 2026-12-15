@@ -169,3 +169,14 @@ def test_evaluate_pair_uses_holm_p_for_significance():
     assert stats.evaluate_pair(a, b, CFG, p_holm=0.2)["verdict"] == "NOT_SIGNIFICANT"
     r = stats.evaluate_pair(a, b, CFG, p_holm=1e-6)
     assert r["verdict"] == "SIGNIFICANT" and r["p_holm"] == 1e-6
+
+
+def test_agreement_flag_both_directions():
+    a, b = vecs(80, 20, 200, 100)
+    assert stats.evaluate_pair(a, b, CFG)["agreement"] == "AGREE"
+    a, b = vecs(30, 28, 200, 142)
+    assert stats.evaluate_pair(a, b, CFG)["agreement"] == "AGREE"
+    from evalvalidity import gen_data
+    sn = gen_data.pair(303, 30, 0.80, 0.60, "small_n", True)
+    r = stats.evaluate_pair(sn["a"], sn["b"], dict(CFG, seed=20261105, bootstrap_resamples=10000))
+    assert r["ci_lo"] > 0 and r["p_value"] > 0.05 and r["agreement"] == "DISAGREE"

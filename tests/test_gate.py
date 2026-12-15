@@ -143,3 +143,13 @@ def test_readme_many_pairs_line_matches_measured():
     cfg = json.loads(CFG.read_text())
     line = gate.pairs_line(gate.run_pairs(str(DATA / "pairs_many.json"), cfg))
     assert "`" + line + "`" in (ROOT / "README.md").read_text()
+
+
+def test_agreement_small_n_disagrees_others_agree(tmp_path):
+    run_gate(DATA, tmp_path / "r.json")
+    res = json.loads((tmp_path / "r.json").read_text())
+    ag = {p["name"]: p["agreement"] for p in res["pairs"]}
+    assert ag["small_n"] == "DISAGREE"
+    assert ag["real_gap"] == "AGREE" and ag["no_gap"] == "AGREE"
+    small = [p for p in res["pairs"] if p["name"] == "small_n"][0]
+    assert small["ci_lo"] > 0 and small["p_value"] > 0.05

@@ -75,6 +75,11 @@ def table_lines(res):
         rows.append("| %s | %d | %.4f | %.4f | %+.4f | [%+.4f, %+.4f] | %.4g | %.4f | %s |" % (
             r["name"], r["n"], r["acc_a"], r["acc_b"], r["diff"], r["ci_lo"], r["ci_hi"],
             r["p_value"], r["mde"], r["verdict"]))
+    rows += ["", "| pair | McNemar p | Holm p | CI excludes 0 | agreement |", "|---|---|---|---|---|"]
+    for r in res["pairs"]:
+        rows.append("| %s | %.4g | %.4g | %s | %s |" % (
+            r["name"], r["p_value"], r["p_holm"], "yes" if r["ci_lo"] > 0 or r["ci_hi"] < 0 else "no",
+            r["agreement"]))
     cl = [r for r in res["pairs"] if "design_effect" in r]
     if cl:
         rows += ["", "| clustered pair | item CI | cluster CI | design effect | verdict |",

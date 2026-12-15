@@ -20,6 +20,7 @@ MUTANTS = [
     ("evalvalidity/gate.py", "\"exit\": 1 if failures else 0", "\"exit\": 0"),
     ("evalvalidity/calibrate.py", "binom_quantile(count, cfg[\"alpha\"], 0.975)", "count"),
     ("evalvalidity/stats.py", "min(1.0, (m - rank) * pvalues[i])", "min(1.0, pvalues[i])"),
+    ("evalvalidity/stats.py", "\"AGREE\" if (p < cfg[\"alpha\"]) == (lo > 0 or hi < 0) else \"DISAGREE\"", "\"AGREE\""),
     ("evalvalidity/stats.py", "sums, sizes = _cluster_units(a, b, clusters)",
      "sums, sizes = _cluster_units(a, b, list(range(len(a))))"),
 ]

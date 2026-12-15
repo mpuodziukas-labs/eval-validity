@@ -14,7 +14,7 @@ All data here is synthetic, generated from fixed seeds, and every record is labe
 
 ## What it checks
 
-1. Model A vs model B on per-item 0/1 correctness: exact McNemar test (binomial on the discordant pairs), a seeded paired bootstrap CI on the accuracy difference (10000 resamples), and the minimum detectable effect (MDE) for the observed n and discordant rate. Verdict: `SIGNIFICANT`, `NOT_SIGNIFICANT` or `UNDERPOWERED`. A pair is `UNDERPOWERED` when its MDE exceeds `max_mde` in `thresholds.json`, whatever its p-value.
+1. Model A vs model B on per-item 0/1 correctness: exact McNemar test (binomial on the discordant pairs), a seeded paired bootstrap CI on the accuracy difference (10000 resamples), and the minimum detectable effect (MDE) for the observed n and discordant rate. Each pair also gets `agreement`, `AGREE` or `DISAGREE`: whether the CI excluding 0 matches p below alpha. The exact test decides; the bootstrap interval is descriptive. Verdict: `SIGNIFICANT`, `NOT_SIGNIFICANT` or `UNDERPOWERED`. A pair is `UNDERPOWERED` when its MDE exceeds `max_mde` in `thresholds.json`, whatever its p-value.
 2. Contamination between an eval set and a reference corpus: exact hash after normalization, per-item word 13-gram overlap rate, and near-duplicate detection with a hand-written MinHash (128 permutations, word 3-shingles, Jaccard threshold 0.7). Verdict per item: `CLEAN`, `OVERLAP` or `DUPLICATE`.
 3. Gate (`thresholds.json`): exit 1 if contaminated items exceed `contaminated_floor`, or if a pair that claims significance is `UNDERPOWERED`.
 
@@ -28,6 +28,13 @@ Produced by the command below. The tests fail if these tables drift from the mea
 | no_gap | 400 | 0.7950 | 0.7925 | +0.0025 | [-0.0175, +0.0225] | 1 | 0.0289 | NOT_SIGNIFICANT |
 | small_n | 30 | 0.6000 | 0.4333 | +0.1667 | [+0.0333, +0.3000] | 0.0625 | 0.2088 | UNDERPOWERED |
 | clustered | 400 | 0.7950 | 0.7500 | +0.0450 | [+0.0150, +0.0775] | 0.007916 | 0.0454 | NOT_SIGNIFICANT_CLUSTERED |
+
+| pair | McNemar p | Holm p | CI excludes 0 | agreement |
+|---|---|---|---|---|
+| real_gap | 1.048e-08 | 4.192e-08 | yes | AGREE |
+| no_gap | 1 | 1 | no | AGREE |
+| small_n | 0.0625 | 0.125 | yes | DISAGREE |
+| clustered | 0.007916 | 0.02375 | yes | AGREE |
 
 | clustered pair | item CI | cluster CI | design effect | verdict |
 |---|---|---|---|---|
@@ -62,7 +69,7 @@ These checks test the checks, not the world: the bugs and leaks are planted by t
 - The data is synthetic and the leaks are planted by the same author as the detector. "Planted recovered 10/10" shows the detector finds what it was built to find, not what real leaks look like.
 - The accuracy columns come from a generator with a shared per-item difficulty term plus noise. Real model errors may be correlated differently, which changes the discordant rate and so the MDE.
 - MDE uses a normal approximation with the observed discordant rate, so it is itself an estimate and is noisy at small n.
-- The `UNDERPOWERED` rule is conservative: a large observed gap at small n is never called significant. `max_mde` (0.08) is a project choice, not a standard.
+- The `UNDERPOWERED` rule is a winner's-curse guard. At small n, a result that reaches significance overstates the true gap (Type M error, Gelman and Carlin 2014), so the gate refuses the claim. It is not a post-hoc power calculation. `max_mde` (0.08) is a project choice, not a standard.
 - One seed per pair. The `no_gap` pair is non-significant for this seed; a different seed would be significant about 5 percent of the time by design of the test.
 - Contamination checks are lexical. Paraphrased leaks, translated leaks and leaks through a corpus you do not hold are invisible. Items shorter than 13 words have no 13-grams and get an overlap rate of 0.
 - MinHash is an estimate (about 0.035 standard error at Jaccard 0.8 with 128 permutations); items near the 0.7 threshold can flip with the seed.

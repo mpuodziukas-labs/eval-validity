@@ -98,6 +98,7 @@ def evaluate_pair(a, b, cfg, clusters=None, p_holm=None):
     lo, hi = paired_bootstrap_ci(a, b, cfg["seed"], cfg["bootstrap_resamples"], cfg["ci_level"])
     m = mde(n, max(n10 + n01, 1) / n, cfg["alpha"], cfg["power"])
     extra = {}
+    agreement = "AGREE" if (p < cfg["alpha"]) == (lo > 0 or hi < 0) else "DISAGREE"
     item_sig = ph < cfg["alpha"] and (lo > 0 or hi < 0)
     if clusters is not None:
         clo, chi = cluster_bootstrap_ci(a, b, clusters, cfg["seed"], cfg["bootstrap_resamples"],
@@ -117,7 +118,7 @@ def evaluate_pair(a, b, cfg, clusters=None, p_holm=None):
     return dict(extra, **{"n": n, "acc_a": round(sum(a) / n, 6), "acc_b": round(sum(b) / n, 6),
             "diff": round((sum(a) - sum(b)) / n, 6), "n10": n10, "n01": n01,
             "p_value": float("%.6g" % p), "p_holm": float("%.6g" % ph), "ci_lo": round(lo, 6), "ci_hi": round(hi, 6),
-            "mde": round(m, 6), "verdict": verdict})
+            "mde": round(m, 6), "verdict": verdict, "agreement": agreement})
 
 
 def evaluate_pairs(pairs, cfg):
