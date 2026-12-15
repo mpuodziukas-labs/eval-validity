@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-COPY = ["evalvalidity", "tests", "data", "scripts", "thresholds.json", "pytest.ini",
+COPY = ["evalvalidity", "tests", "data", "examples", "scripts", "thresholds.json", "pytest.ini",
         "README.md", "SPEC.md", "Makefile"]
 TESTS = [sys.executable, "-m", "pytest", "-q", "-x", "--ignore=tests/test_mutants.py"]
 MUTANTS = [

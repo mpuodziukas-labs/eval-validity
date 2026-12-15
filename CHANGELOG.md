@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here, newest first.
 
+## 2026-12-16
+
+### Added
+
+- `make false-pass` and `make false-fail`: one paraphrased leak the contamination check accepts and one clean item it rejects, with `tests/test_cases.py`.
+
 ## 2026-12-15
 
 ### Added

@@ -17,4 +17,5 @@ What the repo shows and the command that checks it.
 | Duplicate groups inside the eval set are recovered and give an effective n | `python3 -m pytest -q tests/test_contam.py tests/test_gate.py -k "within or dupes"` |
 | The exact McNemar test keeps its false positive count under the binomial bound; a one-tailed test fails | `python3 -m evalvalidity --calibrate` |
 | Mutants run on a temp copy and leave the repo untouched | `python3 -m pytest -q tests/test_mutants.py` |
+| One false pass and one false fail of the contamination check are reproduced | `make false-pass` and `make false-fail` |
 | Full local check | `make test` |
