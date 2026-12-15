@@ -6,6 +6,21 @@ All data in this repo is synthetic. This memo describes what the gate does on th
 
 Cite a paired accuracy comparison (model A vs model B) and its eval set only if the gate exits 0; hold it if any check fails. The gate answers per run: exit 0 means no check fired, exit 1 means at least one did. Exit 0 is the minimum for citing, not proof that the result is true.
 
+### Too few items cannot support a claim
+
+The `small_n` pair claims significance with 30 items, but its minimum detectable effect is above `max_mde` 0.08, so the gate refuses it whatever the p-value.
+`python3 -m evalvalidity --out $TMPDIR/results.json` prints `FAIL underpowered_claim: small_n (n=30, mde=0.2088)`.
+
+### One copied item is enough to hold the set
+
+`contaminated_floor` is 0, so a single `OVERLAP` or `DUPLICATE` item fails the run. The fix is to remove the flagged items and rerun.
+`python3 -m evalvalidity --out $TMPDIR/results.json` prints `FAIL contamination: 10 items above floor 0`.
+
+### Exit 0 misses paraphrased leaks, so it is only the minimum
+
+The contamination check is lexical. A reworded leak passes, and a clean item that shares a standard passage with the corpus fails, as [the risk brief](risk-brief.md) reproduces.
+`make false-pass` prints `gate exit 0` and `FALSE PASS`; `make false-fail` prints `gate exit 1` and `FALSE FAIL`.
+
 ## Owner role
 
 The role that publishes eval claims (called the eval owner here). The repo does not name a person and does not enforce who holds the role.
