@@ -13,6 +13,35 @@ Decide whether an eval result can be trusted before anyone cites it. Scope: pair
 
 All data in this repository is SYNTHETIC. It is generated from fixed seeds by `evalvalidity/gen_data.py` and every record carries `"label": "SYNTHETIC"`. No real model or real dataset was measured.
 
+## Quickstart
+
+```
+python3 -m pytest -q
+```
+
+Planted-bug run: `make selftest` runs `python3 -m evalvalidity --selftest` (four planted defects and one clean control, `selftest 5/5`) and then the mutation run (`mutation score 12/12`). `bash scripts/verify.sh` runs everything.
+
+## Prior art
+
+- Brown et al., 2020, "Language Models are Few-Shot Learners": reports contamination from word 13-gram overlap between benchmark items and training data.
+- Shi et al., 2023, "Detecting Pretraining Data from Large Language Models" (Min-K% Prob): infers whether a text was in training data from model token probabilities.
+- Miller, 2024, "Adding Error Bars to Evals": statistical treatment of eval scores, including paired differences and clustered items.
+- Dietterich, 1998, "Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms": the McNemar test for paired classifier comparison.
+
+What this adds: one gate that runs the paired test, the cluster and Holm corrections and the lexical contamination checks together, exits 1 on a breach, and tests itself with planted defects.
+
+## Failure modes
+
+Limits first: this repo checks lexical leakage and paired 0/1 accuracy only, on synthetic data.
+
+| how it breaks | how the repo notices | what it does not catch |
+|---|---|---|
+| Paraphrased leak passes as `CLEAN` | `make false-pass` reproduces it | any leak with no shared 13-gram and Jaccard below 0.7, including translated leaks |
+| Clean item sharing boilerplate with the corpus fails the run | `make false-fail` reproduces it | which flagged items are real leaks: a person reads the flagged list |
+| Significant claim on too few items or on clustered items | `UNDERPOWERED` and `NOT_SIGNIFICANT_CLUSTERED` fail the gate | clusters nobody supplied: the tool does not infer them |
+| The significance test drifts from its nominal error rate | `python3 -m evalvalidity --calibrate` exits 1 above the binomial bound | error structure of real models: calibration covers the shipped null generator only |
+| A source bug the tests miss | `make mutants` plants 12 bugs and requires each to fail the tests | bugs outside those 12 |
+
 ## Honesty Statement
 
 All data here is synthetic, generated from fixed seeds, and every record is labeled SYNTHETIC. The leaks are planted by the author of the detector, and no real model or dataset was measured. The numbers show that the statistics and the contamination checks recover what was planted and that the gate exits as designed. They do not show what real leaks or real model comparisons look like. See Limitations.

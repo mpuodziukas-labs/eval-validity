@@ -8,6 +8,7 @@ All notable changes to this project are listed here, newest first.
 
 - `make false-pass` and `make false-fail`: one paraphrased leak the contamination check accepts and one clean item it rejects, with `tests/test_cases.py`.
 - `docs/decision-memo.md`, `docs/risk-brief.md` and `docs/control-table.md`, with a "Read this as" block in the README.
+- `docs/decisions/0001-exact-test-decides.md`, README Quickstart, Prior art and Failure modes sections, and a `selftest` make target.
 
 ## 2026-12-15
 

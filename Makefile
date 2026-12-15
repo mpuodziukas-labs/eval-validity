@@ -1,11 +1,15 @@
 PY ?= python3
 
-.PHONY: test mutants regen false-pass false-fail
+.PHONY: test mutants selftest regen false-pass false-fail
 
 test:
 	$(PY) -m pytest -q
 
 mutants:
+	$(PY) scripts/mutants.py
+
+selftest:
+	$(PY) -m evalvalidity --selftest
 	$(PY) scripts/mutants.py
 
 regen:
