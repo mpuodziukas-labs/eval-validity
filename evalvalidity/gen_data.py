@@ -73,6 +73,15 @@ def find_clustered_seed(cfg, limit=200):
             return seed
 
 
+# 20 pairs with no true gap. Chosen so that a pair has raw p below 0.05 with a CI that excludes 0:
+# uncorrected, that pair would be called SIGNIFICANT. Holm must not.
+MANY_SEED = 1020
+
+
+def many_pairs(base=MANY_SEED, count=20):
+    return [pair(base + i, 400, 0.75, 0.75, "null_%02d" % i, False) for i in range(count)]
+
+
 def build_text(seed=11):
     rng = random.Random(seed)
     voc = vocab(rng)
@@ -103,6 +112,8 @@ def main(outdir="data"):
              clustered_pair(CLUSTERED_SEED)]
     with open(os.path.join(outdir, "pairs.json"), "w") as f:
         f.write(json.dumps({"label": LABEL, "pairs": pairs}, sort_keys=True) + "\n")
+    with open(os.path.join(outdir, "pairs_many.json"), "w") as f:
+        f.write(json.dumps({"label": LABEL, "pairs": many_pairs()}, sort_keys=True) + "\n")
     for name, rows in (("eval.jsonl", ev), ("corpus.jsonl", corp)):
         with open(os.path.join(outdir, name), "w") as f:
             f.write("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))

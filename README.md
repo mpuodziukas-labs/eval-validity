@@ -39,6 +39,8 @@ Produced by the command below. The tests fail if these tables drift from the mea
 
 Calibration of the test itself, from `python3 -m evalvalidity --calibrate` (2000 null pairs, no true gap, n=400 each): `calibration: false positives 63/2000 at alpha 0.05, 97.5% bound for a valid test 120 PASS`. An exact test is conservative, so the count sits below the nominal 5 percent.
 
+Many comparisons, from `python3 -m evalvalidity --pairs data/pairs_many.json` (20 pairs with no true gap, n=400 each, Holm correction across the 20): `many pairs: SIGNIFICANT after Holm 0/20, raw p below alpha 2/20`. Both raw hits also have a bootstrap CI that excludes 0, so without the correction they would be reported as significant.
+
 The shipped gate run exits 1 on purpose: the data plants 10 leaks (3 exact after normalization, 3 one-word near-duplicates, 4 items with a 20-word copied span) and `small_n` carries a significance claim. `scripts/verify.sh` asserts that exit code, then checks two runs write byte-identical `results.json`. `python3 -m evalvalidity --selftest` plants four defects (McNemar over all pairs, independent bootstrap resampling, n-gram size 1, no normalization before hashing) plus one clean control and prints `selftest 5/5`.
 
 ## How the checks are themselves checked

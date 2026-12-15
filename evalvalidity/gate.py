@@ -23,8 +23,7 @@ def run(data_dir, config_path, out_path):
     items = _jsonl(os.path.join(data_dir, "eval.jsonl"))
     corpus = _jsonl(os.path.join(data_dir, "corpus.jsonl"))
     failures, prs = [], []
-    for p in pairs:
-        r = stats.evaluate_pair(p["a"], p["b"], cfg, p.get("clusters"))
+    for p, r in zip(pairs, stats.evaluate_pairs(pairs, cfg)):
         r["name"], r["claim_significant"] = p["name"], p["claim_significant"]
         prs.append(r)
         if r["claim_significant"] and r["verdict"] == "UNDERPOWERED":
@@ -51,6 +50,22 @@ def run(data_dir, config_path, out_path):
     with open(out_path, "w") as f:
         f.write(json.dumps(res, sort_keys=True, indent=2) + "\n")
     return res["exit"]
+
+
+def run_pairs(pairs_path, cfg):
+    """Pairs only (no contamination data): counts after Holm against raw p below alpha."""
+    with open(pairs_path) as f:
+        pairs = json.load(f)["pairs"]
+    res = stats.evaluate_pairs(pairs, cfg)
+    raw = [r for r in res if r["p_value"] < cfg["alpha"]]
+    return {"n": len(res), "significant": sum(r["verdict"] == "SIGNIFICANT" for r in res),
+            "raw_significant": len(raw),
+            "raw_significant_ci_excludes_0": sum(r["ci_lo"] > 0 or r["ci_hi"] < 0 for r in raw)}
+
+
+def pairs_line(s):
+    return ("many pairs: SIGNIFICANT after Holm %d/%d, raw p below alpha %d/%d"
+            % (s["significant"], s["n"], s["raw_significant"], s["n"]))
 
 
 def table_lines(res):
@@ -85,6 +100,7 @@ def main(argv=None):
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--calibrate", action="store_true")
+    ap.add_argument("--pairs", help="evaluate only this pairs file, with Holm across its pairs")
     args = ap.parse_args(argv)
     if args.selftest:
         from . import selftest
@@ -93,6 +109,11 @@ def main(argv=None):
         from . import calibrate
         with open(args.config) as f:
             return calibrate.main(json.load(f))
+    if args.pairs:
+        with open(args.config) as f:
+            s = run_pairs(args.pairs, json.load(f))
+        print(pairs_line(s))
+        return 1 if s["significant"] else 0
     rc = run(args.data, args.config, args.out)
     with open(args.out) as f:
         res = json.load(f)

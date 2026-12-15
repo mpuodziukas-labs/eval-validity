@@ -147,3 +147,25 @@ def test_verdict_without_clusters_unchanged_and_has_no_cluster_fields():
     a, b = vecs(80, 20, 200, 100)
     r = stats.evaluate_pair(a, b, CFG)
     assert r["verdict"] == "SIGNIFICANT" and "design_effect" not in r
+
+
+def test_holm_hand_computed():
+    got = stats.holm([0.01, 0.04, 0.03, 0.005])
+    assert got == pytest.approx([0.03, 0.06, 0.06, 0.02], abs=1e-12)
+
+
+def test_holm_monotone_capped_and_order_preserving():
+    assert stats.holm([0.5, 0.9]) == [1.0, 1.0]
+    assert stats.holm([0.02]) == [0.02]
+    assert stats.holm([]) == []
+    adj = stats.holm([0.001, 0.2, 0.0004, 0.04])
+    order = sorted(range(4), key=lambda i: [0.001, 0.2, 0.0004, 0.04][i])
+    assert [adj[i] for i in order] == sorted(adj)
+    assert all(a >= p for a, p in zip(adj, [0.001, 0.2, 0.0004, 0.04]))
+
+
+def test_evaluate_pair_uses_holm_p_for_significance():
+    a, b = vecs(80, 20, 200, 100)
+    assert stats.evaluate_pair(a, b, CFG, p_holm=0.2)["verdict"] == "NOT_SIGNIFICANT"
+    r = stats.evaluate_pair(a, b, CFG, p_holm=1e-6)
+    assert r["verdict"] == "SIGNIFICANT" and r["p_holm"] == 1e-6

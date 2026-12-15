@@ -19,6 +19,7 @@ MUTANTS = [
     ("evalvalidity/contam.py", "elif rate >= cfg[\"ngram_flag\"]:", "elif rate > 1.0:"),
     ("evalvalidity/gate.py", "\"exit\": 1 if failures else 0", "\"exit\": 0"),
     ("evalvalidity/calibrate.py", "binom_quantile(count, cfg[\"alpha\"], 0.975)", "count"),
+    ("evalvalidity/stats.py", "min(1.0, (m - rank) * pvalues[i])", "min(1.0, pvalues[i])"),
     ("evalvalidity/stats.py", "sums, sizes = _cluster_units(a, b, clusters)",
      "sums, sizes = _cluster_units(a, b, list(range(len(a))))"),
 ]

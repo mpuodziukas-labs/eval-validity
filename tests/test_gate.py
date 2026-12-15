@@ -105,3 +105,41 @@ def test_gate_names_design_effect_on_clustered_claim(tmp_path):
 def test_clustered_seed_is_the_first_search_hit():
     cfg = json.loads(CFG.read_text())
     assert gen_data.find_clustered_seed(cfg) == gen_data.CLUSTERED_SEED
+
+
+def test_main_run_carries_raw_and_holm_p(tmp_path):
+    run_gate(DATA, tmp_path / "r.json")
+    res = json.loads((tmp_path / "r.json").read_text())
+    for r in res["pairs"]:
+        assert r["p_holm"] >= r["p_value"]
+    assert {p["name"]: p["verdict"] for p in res["pairs"]}["real_gap"] == "SIGNIFICANT"
+
+
+def test_twenty_null_pairs_zero_significant_after_holm():
+    cfg = json.loads(CFG.read_text())
+    pairs = json.loads((DATA / "pairs_many.json").read_text())
+    assert pairs["label"] == "SYNTHETIC" and len(pairs["pairs"]) == 20
+    s = gate.run_pairs(str(DATA / "pairs_many.json"), cfg)
+    assert s["n"] == 20 and s["significant"] == 0
+    assert s["raw_significant"] >= 1
+    assert s["raw_significant_ci_excludes_0"] >= 1
+
+
+def test_pairs_cli_reports_counts():
+    p = subprocess.run([sys.executable, "-P", "-m", "evalvalidity", "--pairs", "data/pairs_many.json"],
+                       cwd=ROOT, env=dict(os.environ, PYTHONPATH=str(ROOT), PYTHONDONTWRITEBYTECODE="1"),
+                       capture_output=True, text=True)
+    assert p.returncode == 0
+    line = p.stdout.strip().splitlines()[-1]
+    assert line.startswith("many pairs: SIGNIFICANT after Holm 0/20, raw p below alpha ")
+
+
+def test_many_pairs_data_regenerates_identically(tmp_path):
+    gen_data.main(str(tmp_path))
+    assert (tmp_path / "pairs_many.json").read_bytes() == (DATA / "pairs_many.json").read_bytes()
+
+
+def test_readme_many_pairs_line_matches_measured():
+    cfg = json.loads(CFG.read_text())
+    line = gate.pairs_line(gate.run_pairs(str(DATA / "pairs_many.json"), cfg))
+    assert "`" + line + "`" in (ROOT / "README.md").read_text()

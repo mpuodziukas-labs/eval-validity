@@ -33,6 +33,17 @@ def paired_bootstrap_ci(a, b, seed, resamples=10000, level=0.95):
     return lo, hi
 
 
+def holm(pvalues):
+    """Holm step-down adjusted p-values, in input order (monotone, capped at 1)."""
+    m = len(pvalues)
+    order = sorted(range(m), key=lambda i: pvalues[i])
+    out, running = [0.0] * m, 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * pvalues[i]))
+        out[i] = running
+    return out
+
+
 def _cluster_units(a, b, clusters):
     if not len(a) == len(b) == len(clusters):
         raise ValueError("a, b and clusters must have equal length")
@@ -79,14 +90,15 @@ def mde(n, p_discordant, alpha=0.05, power=0.8):
     return z * math.sqrt(p_discordant / n)
 
 
-def evaluate_pair(a, b, cfg, clusters=None):
+def evaluate_pair(a, b, cfg, clusters=None, p_holm=None):
     n = len(a)
     n10, n01 = discordant(a, b)
     p = mcnemar_exact(a, b)
+    ph = p if p_holm is None else p_holm
     lo, hi = paired_bootstrap_ci(a, b, cfg["seed"], cfg["bootstrap_resamples"], cfg["ci_level"])
     m = mde(n, max(n10 + n01, 1) / n, cfg["alpha"], cfg["power"])
     extra = {}
-    item_sig = p < cfg["alpha"] and (lo > 0 or hi < 0)
+    item_sig = ph < cfg["alpha"] and (lo > 0 or hi < 0)
     if clusters is not None:
         clo, chi = cluster_bootstrap_ci(a, b, clusters, cfg["seed"], cfg["bootstrap_resamples"],
                                         cfg["ci_level"])
@@ -104,5 +116,11 @@ def evaluate_pair(a, b, cfg, clusters=None):
         verdict = "NOT_SIGNIFICANT"
     return dict(extra, **{"n": n, "acc_a": round(sum(a) / n, 6), "acc_b": round(sum(b) / n, 6),
             "diff": round((sum(a) - sum(b)) / n, 6), "n10": n10, "n01": n01,
-            "p_value": float("%.6g" % p), "ci_lo": round(lo, 6), "ci_hi": round(hi, 6),
+            "p_value": float("%.6g" % p), "p_holm": float("%.6g" % ph), "ci_lo": round(lo, 6), "ci_hi": round(hi, 6),
             "mde": round(m, 6), "verdict": verdict})
+
+
+def evaluate_pairs(pairs, cfg):
+    """Evaluate every pair in a run; significance needs the Holm-adjusted p below alpha."""
+    ph = holm([mcnemar_exact(p["a"], p["b"]) for p in pairs])
+    return [evaluate_pair(p["a"], p["b"], cfg, p.get("clusters"), h) for p, h in zip(pairs, ph)]
