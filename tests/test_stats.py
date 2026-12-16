@@ -204,3 +204,14 @@ def test_clopper_pearson_lower_all_recovered():
     assert stats.clopper_pearson_lower(10, 10) == pytest.approx(0.05 ** (1 / 10), abs=1e-9)
     assert round(stats.clopper_pearson_lower(10, 10), 3) == 0.741
     assert stats.clopper_pearson_lower(0, 10) == 0.0
+
+
+def test_evaluate_pairs_missing_clusters_raises_named_error():
+    a, b = vecs(5, 5, 20, 20)
+    pairs = [{"name": "p1", "a": a, "b": b}, {"name": "p2", "a": a, "b": b, "independent": True},
+             {"name": "p3", "a": a, "b": b, "clusters": list(range(len(a)))}]
+    with pytest.raises(stats.MissingClusterIds) as e:
+        stats.evaluate_pairs(pairs, CFG)
+    assert e.value.names == ["p1"]
+    out = stats.evaluate_pairs(pairs, CFG, assume_independent=True)
+    assert [r["independence"] for r in out] == ["assumed", "assumed", "clusters"]

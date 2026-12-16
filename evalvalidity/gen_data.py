@@ -36,7 +36,7 @@ def pair(seed, n, acc_a, acc_b, name, claim):
         base = rng.random()
         a.append(1 if base + 0.15 * (rng.random() - 0.5) < acc_a else 0)
         b.append(1 if base + 0.15 * (rng.random() - 0.5) < acc_b else 0)
-    return {"name": name, "claim_significant": claim, "a": a, "b": b}
+    return {"name": name, "claim_significant": claim, "independent": True, "a": a, "b": b}
 
 
 def clustered_pair(seed, name="clustered", claim=True, n_clusters=40, size=10):

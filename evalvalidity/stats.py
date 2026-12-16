@@ -141,7 +141,25 @@ def evaluate_pair(a, b, cfg, clusters=None, p_holm=None):
             "mde": round(m, 6), "verdict": verdict, "agreement": agreement})
 
 
-def evaluate_pairs(pairs, cfg):
-    """Evaluate every pair in a run; significance needs the Holm-adjusted p below alpha."""
+class MissingClusterIds(ValueError):
+    """Pairs with neither cluster ids nor an explicit independence declaration."""
+
+    def __init__(self, names):
+        self.names = names
+        ValueError.__init__(self, "missing_cluster_ids: " + ", ".join(names))
+
+
+def evaluate_pairs(pairs, cfg, assume_independent=False):
+    """Evaluate every pair in a run; significance needs the Holm-adjusted p below alpha.
+    A pair needs `clusters`, or `"independent": true`, or assume_independent=True."""
+    missing = [p["name"] for p in pairs
+               if p.get("clusters") is None and not p.get("independent") and not assume_independent]
+    if missing:
+        raise MissingClusterIds(missing)
     ph = holm([mcnemar_exact(p["a"], p["b"]) for p in pairs])
-    return [evaluate_pair(p["a"], p["b"], cfg, p.get("clusters"), h) for p, h in zip(pairs, ph)]
+    out = []
+    for p, h in zip(pairs, ph):
+        r = evaluate_pair(p["a"], p["b"], cfg, p.get("clusters"), h)
+        r["independence"] = "clusters" if p.get("clusters") is not None else "assumed"
+        out.append(r)
+    return out

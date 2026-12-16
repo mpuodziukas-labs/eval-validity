@@ -35,12 +35,12 @@ All values are in `thresholds.json`.
 | power | `UNDERPOWERED` when the minimum detectable effect exceeds `max_mde` 0.08 | | `python3 -m json.tool thresholds.json` |
 | clusters | `NOT_SIGNIFICANT_CLUSTERED` when cluster ids are supplied and the cluster bootstrap CI includes 0 | | `python3 -m json.tool thresholds.json` |
 | contamination | `contaminated_floor` 0: any eval item that is `OVERLAP` (13-gram rate at or above 0.05) or `DUPLICATE` (exact hash, or MinHash Jaccard at or above 0.7) fails the run | | `python3 -m json.tool thresholds.json` |
-| short items | `max_too_short_share` 0.1: an item under 13 words gets `TOO_SHORT`; the run fails only if more than 10 percent of items are `TOO_SHORT` | | `python3 -m json.tool thresholds.json` |
+| short items | `max_too_short_share` 0.1: an item under 13 words gets `TOO_SHORT`; the run fails on any `TOO_SHORT` item, because it counts against `contaminated_floor`, and on a share above this cap | | `python3 -m json.tool thresholds.json` |
 | calibration | `--calibrate` runs 5 seeds of 2000 null pairs and fails if any seed is above the binomial bound (120) | | `python3 -m evalvalidity --calibrate` |
 
 ## Action on breach
 
-`TOO_SHORT` does not block by itself. Such an item has no 13-gram, so its overlap rate of 0 says nothing about leakage. The gate counts and prints it instead of reading it as `CLEAN`. A person decides whether to cite a set with a few of them. The share cap stops a set made mostly of short items from passing unchecked. The 0.1 cap (`python3 -m json.tool thresholds.json` prints it) is a project choice, not a standard.
+A `TOO_SHORT` item blocks: the gate counts it as a failure against `contaminated_floor`. Such an item has no 13-gram, so its overlap rate of 0 says nothing about leakage. The gate counts and prints it instead of reading it as `CLEAN`, and fails on it instead of passing it unchecked. The share cap remains as a second bound. The 0.1 cap (`python3 -m json.tool thresholds.json` prints it) is a project choice, not a standard.
 
 The repo's action is mechanical: the gate prints one `FAIL` line per breach and exits 1. This memo adds a rule. The rule is a policy, not something the repo enforces. Do not cite the pair or the eval set until a rerun exits 0. To clear a breach, remove the flagged items or collect more items, then rerun.
 

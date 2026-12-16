@@ -9,7 +9,7 @@ All data in this repo is synthetic. The author of the detector planted the leaks
 - A clean item that shares a long standard passage with the corpus, such as a shared instruction text. It is flagged `OVERLAP` and fails the run. Reproduced below (false fail).
 - Correlated items when no cluster ids are given. The tool does not infer clusters.
 - Real model error structure. The calibration covers only the shipped null generator.
-- Items shorter than 13 words have no 13-grams. They get `TOO_SHORT`, not `CLEAN`, and are not checked for partial overlap. The run fails only if more than `max_too_short_share` (0.1, printed by `python3 -m json.tool thresholds.json`) of the items are `TOO_SHORT`.
+- Items shorter than 13 words have no 13-grams. They get `TOO_SHORT`, not `CLEAN`, and are not checked for partial overlap. Each one counts as a failure against `contaminated_floor`, so a single `TOO_SHORT` item fails the run.
 
 ## What can go wrong
 
@@ -19,7 +19,7 @@ All data in this repo is synthetic. The author of the detector planted the leaks
 | Items from one source counted as independent | cluster bootstrap CI and design effect, `NOT_SIGNIFICANT_CLUSTERED` | same |
 | Many comparisons, a few raw hits | Holm adjustment across pairs | `python3 -m evalvalidity --pairs data/pairs_many.json` |
 | Eval items copied from the reference corpus | exact hash, 13-gram rate, MinHash near-duplicate | same gate run |
-| Items too short to carry a 13-gram | `TOO_SHORT` verdict, counted, share capped by `max_too_short_share` | same gate run |
+| Items too short to carry a 13-gram | `TOO_SHORT` verdict, counted as a failure against `contaminated_floor` | same gate run |
 | Duplicate items inside the eval set | groups and an effective n | same gate run |
 | The significance test itself is miscalibrated | false positive count on 2000 null pairs per seed, 5 seeds, each against a binomial bound | `python3 -m evalvalidity --calibrate` |
 

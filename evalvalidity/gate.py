@@ -15,7 +15,7 @@ def _jsonl(path):
         return [json.loads(x) for x in f if x.strip()]
 
 
-def run(data_dir, config_path, out_path):
+def run(data_dir, config_path, out_path, assume_independent=False):
     with open(config_path) as f:
         cfg = json.load(f)
     with open(os.path.join(data_dir, "pairs.json")) as f:
@@ -23,7 +23,7 @@ def run(data_dir, config_path, out_path):
     items = _jsonl(os.path.join(data_dir, "eval.jsonl"))
     corpus = _jsonl(os.path.join(data_dir, "corpus.jsonl"))
     failures, prs = [], []
-    for p, r in zip(pairs, stats.evaluate_pairs(pairs, cfg)):
+    for p, r in zip(pairs, stats.evaluate_pairs(pairs, cfg, assume_independent)):
         r["name"], r["claim_significant"] = p["name"], p["claim_significant"]
         prs.append(r)
         if r["claim_significant"] and r["verdict"] == "UNDERPOWERED":
@@ -40,6 +40,9 @@ def run(data_dir, config_path, out_path):
     bad = counts["OVERLAP"] + counts["DUPLICATE"]
     if bad > cfg["contaminated_floor"]:
         failures.append("contamination: %d items above floor %d" % (bad, cfg["contaminated_floor"]))
+    if counts["TOO_SHORT"] > cfg["contaminated_floor"]:
+        failures.append("unchecked: %d items too short to check, counted against floor %d"
+                        % (counts["TOO_SHORT"], cfg["contaminated_floor"]))
     share = counts["TOO_SHORT"] / len(items) if items else 0.0
     if share > cfg["max_too_short_share"]:
         failures.append("too_short: %d/%d items (share %.2f) above max_too_short_share %.2f"
@@ -70,11 +73,11 @@ def run(data_dir, config_path, out_path):
     return res["exit"]
 
 
-def run_pairs(pairs_path, cfg):
+def run_pairs(pairs_path, cfg, assume_independent=False):
     """Pairs only (no contamination data): counts after Holm against raw p below alpha."""
     with open(pairs_path) as f:
         pairs = json.load(f)["pairs"]
-    res = stats.evaluate_pairs(pairs, cfg)
+    res = stats.evaluate_pairs(pairs, cfg, assume_independent)
     raw = [r for r in res if r["p_value"] < cfg["alpha"]]
     return {"n": len(res), "significant": sum(r["verdict"] == "SIGNIFICANT" for r in res),
             "raw_significant": len(raw),
@@ -132,6 +135,8 @@ def main(argv=None):
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--calibrate", action="store_true")
+    ap.add_argument("--assume-independent", action="store_true",
+                    help="evaluate pairs that carry no cluster ids as independent items")
     ap.add_argument("--pairs", help="evaluate only this pairs file, with Holm across its pairs")
     args = ap.parse_args(argv)
     if args.selftest:
@@ -143,10 +148,18 @@ def main(argv=None):
             return calibrate.main(json.load(f))
     if args.pairs:
         with open(args.config) as f:
-            s = run_pairs(args.pairs, json.load(f))
+            try:
+                s = run_pairs(args.pairs, json.load(f), args.assume_independent)
+            except stats.MissingClusterIds as e:
+                print("ERROR " + str(e))
+                return 2
         print(pairs_line(s))
         return 1 if s["significant"] else 0
-    rc = run(args.data, args.config, args.out)
+    try:
+        rc = run(args.data, args.config, args.out, args.assume_independent)
+    except stats.MissingClusterIds as e:
+        print("ERROR " + str(e))
+        return 2
     with open(args.out) as f:
         res = json.load(f)
     if args.table:

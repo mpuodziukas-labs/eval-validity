@@ -198,7 +198,8 @@ def _short_dir(tmp_path, n_short, n_long=10):
     (tmp_path / "corpus.jsonl").write_text("".join(_j.dumps(c) + "\n" for c in corpus))
     (tmp_path / "eval.jsonl").write_text("".join(_j.dumps(c) + "\n" for c in items))
     (tmp_path / "pairs.json").write_text(_j.dumps({"pairs": [
-        {"name": "nc", "claim_significant": False, "a": [1, 0] * 20, "b": [1, 0] * 20}]}))
+        {"name": "nc", "claim_significant": False, "independent": True,
+         "a": [1, 0] * 20, "b": [1, 0] * 20}]}))
     return tmp_path
 
 
@@ -213,11 +214,69 @@ def test_too_short_share_above_max_fails_the_gate(tmp_path):
     assert any(f.startswith("too_short:") for f in res["failures"])
 
 
-def test_too_short_share_at_or_below_max_is_reported_not_blocking(tmp_path):
+def test_too_short_items_below_share_cap_still_fail_the_gate(tmp_path):
     import json as _j
-    d = _short_dir(tmp_path, n_short=1, n_long=19)  # 1 of 20 = 0.05
+    d = _short_dir(tmp_path, n_short=1, n_long=19)  # 1 of 20 = 0.05, under the share cap
     out = tmp_path / "r.json"
-    assert gate.run(str(d), str(ROOT / "thresholds.json"), str(out)) == 0
+    assert gate.run(str(d), str(ROOT / "thresholds.json"), str(out)) == 1
     res = _j.loads(out.read_text())
     assert res["contamination"]["counts"]["TOO_SHORT"] == 1
-    assert res["failures"] == []
+    assert [f.split(":")[0] for f in res["failures"]] == ["unchecked"]
+    assert "1 items too short to check" in res["failures"][0]
+
+
+def test_no_too_short_items_no_unchecked_failure(tmp_path):
+    import json as _j
+    d = _short_dir(tmp_path, n_short=0, n_long=10)
+    out = tmp_path / "r.json"
+    assert gate.run(str(d), str(ROOT / "thresholds.json"), str(out)) == 0
+    assert _j.loads(out.read_text())["failures"] == []
+
+
+def _no_cluster_dir(tmp_path, marker):
+    import json as _j
+    d = _short_dir(tmp_path, n_short=0, n_long=10)
+    pr = _j.loads((d / "pairs.json").read_text())
+    for p in pr["pairs"]:
+        p.pop("independent", None)
+        if marker:
+            p["independent"] = True
+    (d / "pairs.json").write_text(_j.dumps(pr))
+    return d
+
+
+def test_missing_cluster_ids_stop_with_named_error(tmp_path, capsys):
+    d = _no_cluster_dir(tmp_path, marker=False)
+    rc = gate.main(["--data", str(d), "--out", str(tmp_path / "r.json"), "--config", str(CFG)])
+    out = capsys.readouterr().out
+    assert rc == 2
+    assert "ERROR missing_cluster_ids: nc" in out
+    assert not (tmp_path / "r.json").exists()
+
+
+def test_assume_independent_flag_runs_and_says_so(tmp_path, capsys):
+    d = _no_cluster_dir(tmp_path, marker=False)
+    rc = gate.main(["--data", str(d), "--out", str(tmp_path / "r.json"), "--config", str(CFG),
+                    "--assume-independent"])
+    assert rc == 0
+    res = json.loads((tmp_path / "r.json").read_text())
+    assert res["pairs"][0]["independence"] == "assumed"
+
+
+def test_pair_marked_independent_runs_without_flag(tmp_path):
+    d = _no_cluster_dir(tmp_path, marker=True)
+    rc = gate.main(["--data", str(d), "--out", str(tmp_path / "r.json"), "--config", str(CFG)])
+    assert rc == 0
+
+
+def test_pairs_cli_missing_cluster_ids_exits_nonzero(tmp_path):
+    import json as _j
+    f = tmp_path / "p.json"
+    f.write_text(_j.dumps({"pairs": [{"name": "x", "claim_significant": False,
+                                      "a": [1, 0] * 20, "b": [1, 0] * 20}]}))
+    base = [sys.executable, "-P", "-m", "evalvalidity", "--pairs", str(f)]
+    env = dict(os.environ, PYTHONPATH=str(ROOT))
+    p = subprocess.run(base, cwd=ROOT, env=env, capture_output=True, text=True)
+    assert p.returncode == 2 and "ERROR missing_cluster_ids: x" in p.stdout
+    q = subprocess.run(base + ["--assume-independent"], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert q.returncode == 0

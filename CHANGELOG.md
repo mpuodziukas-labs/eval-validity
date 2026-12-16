@@ -4,6 +4,10 @@ All notable changes to this project are listed here, newest first.
 
 ## 2026-12-16
 
+### Fixed
+
+- fix: gate fails on unchecked items and on pairs with no cluster ids. Any `TOO_SHORT` item counts against `contaminated_floor`. A pair with no cluster ids stops the run with `ERROR missing_cluster_ids` and exit 2 unless the pair carries `"independent": true` or the run passes `--assume-independent`. README limits line: a control template, not an operating control.
+
 ### Added
 
 - docs: first screen shows the gate holding planted cases (README block regenerated, 8f3d8105).

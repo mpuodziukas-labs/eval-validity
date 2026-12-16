@@ -4,6 +4,7 @@
   {
    "name": "no_claim",
    "claim_significant": false,
+   "independent": true,
    "a": [
     1,
     0,
