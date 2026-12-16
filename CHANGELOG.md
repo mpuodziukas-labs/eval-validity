@@ -4,6 +4,8 @@ All notable changes to this project are listed here, newest first.
 
 ## 2026-12-16
 
+- docs: first-screen if/then block, control map with OSCAL file, plainer README prose
+
 ### Fixed
 
 - SPEC rows name their proving command first, so three label spans no longer run as commands.

@@ -1,0 +1,5 @@
+framework	control_id	gate	title
+NIST-AI-RMF	MEASURE 2.5	stats-gate	AI systems evaluated for trustworthy characteristics
+NIST-AI-RMF	MEASURE 2.1	contam	AI systems evaluated for trustworthy characteristics
+NIST-AI-RMF	MEASURE 4.2	calibrate	Feedback about measurement efficacy
+NIST-800-53r5	SA-11	selftest	Developer Testing and Evaluation

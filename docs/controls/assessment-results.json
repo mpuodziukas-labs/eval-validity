@@ -1,0 +1,419 @@
+{
+  "assessment-results": {
+    "uuid": "426b450f-e31d-55e3-a249-7494f89f4a00",
+    "metadata": {
+      "title": "Assessment results from gate receipts",
+      "last-modified": "2026-12-16T05:57:24Z",
+      "version": "1",
+      "oscal-version": "1.1.2"
+    },
+    "import-ap": {
+      "href": "urn:receipts-to-oscal:no-assessment-plan",
+      "remarks": "Placeholder. No OSCAL assessment plan exists for this run."
+    },
+    "results": [
+      {
+        "uuid": "19bbe732-c4d7-5d6e-a43f-289cbfd09d4f",
+        "title": "Gate receipts assessed against the control map",
+        "description": "Each finding is derived from gate receipts only. A control with no receipt is not-assessed. This is a mapping, not an attestation or audit opinion.",
+        "start": "2026-12-16T05:57:24Z",
+        "end": "2026-12-16T05:57:24Z",
+        "props": [
+          {
+            "name": "assessed-at",
+            "value": "2026-12-16T05:57:24Z",
+            "ns": "urn:receipts-to-oscal:1"
+          },
+          {
+            "name": "max-age-hours",
+            "value": "168",
+            "ns": "urn:receipts-to-oscal:1"
+          },
+          {
+            "name": "control-map-sha256",
+            "value": "56093923d116cc56844df739af5032aec26201d8d98c71da91263aee25b06634",
+            "ns": "urn:receipts-to-oscal:1"
+          },
+          {
+            "name": "receipt-count",
+            "value": "4",
+            "ns": "urn:receipts-to-oscal:1"
+          },
+          {
+            "name": "chain-head",
+            "value": "97a810d4b41171955403cda2bb66c9657cea771d1c8460cf905e354e4a6b238c",
+            "ns": "urn:receipts-to-oscal:1"
+          }
+        ],
+        "reviewed-controls": {
+          "control-selections": [
+            {
+              "include-controls": [
+                {
+                  "control-id": "measure-2.5"
+                },
+                {
+                  "control-id": "measure-2.1"
+                },
+                {
+                  "control-id": "measure-4.2"
+                },
+                {
+                  "control-id": "sa-11"
+                }
+              ]
+            }
+          ]
+        },
+        "observations": [
+          {
+            "uuid": "4fcd4411-7e24-5b37-8668-c5fe4165cbc5",
+            "title": "gate calibrate",
+            "description": "Gate calibrate returned rc=0 at 2026-12-16T05:57:23Z against d7e8906010706166bdb998fa674b2e57a172208b.",
+            "methods": [
+              "TEST"
+            ],
+            "collected": "2026-12-16T05:57:23Z",
+            "props": [
+              {
+                "name": "gate",
+                "value": "calibrate",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "rc",
+                "value": "0",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "subject-sha",
+                "value": "d7e8906010706166bdb998fa674b2e57a172208b",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "receipt-file",
+                "value": "calibrate.json",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "receipt-sha256",
+                "value": "8c916c4f99e9eddcb599aff5542e9fd0cad989c3e83dbc4e10981fcad07fb80b",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "chain-prev",
+                "value": "0000000000000000000000000000000000000000000000000000000000000000",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "chain-hash",
+                "value": "0a52e5bb17c4a825f2647ac24ed1389aad649b58d2228784a6f3470966a88497",
+                "ns": "urn:receipts-to-oscal:1"
+              }
+            ]
+          },
+          {
+            "uuid": "33c72de0-b5c4-50d4-ad45-3121cc42a919",
+            "title": "gate contam",
+            "description": "Gate contam returned rc=0 at 2026-12-16T05:57:23Z against d7e8906010706166bdb998fa674b2e57a172208b.",
+            "methods": [
+              "TEST"
+            ],
+            "collected": "2026-12-16T05:57:23Z",
+            "props": [
+              {
+                "name": "gate",
+                "value": "contam",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "rc",
+                "value": "0",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "subject-sha",
+                "value": "d7e8906010706166bdb998fa674b2e57a172208b",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "receipt-file",
+                "value": "contam.json",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "receipt-sha256",
+                "value": "98c562d278e51c70a0d31516dfd2dbb79210886b31a018edde9e8ef06f69003c",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "chain-prev",
+                "value": "0a52e5bb17c4a825f2647ac24ed1389aad649b58d2228784a6f3470966a88497",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "chain-hash",
+                "value": "ba5b76156fbff9f2fa51986c4808337079b5f468cc38615e52c8398de56dd5dc",
+                "ns": "urn:receipts-to-oscal:1"
+              }
+            ]
+          },
+          {
+            "uuid": "91135550-6250-5dbd-b1b0-c1fae152c7c5",
+            "title": "gate selftest",
+            "description": "Gate selftest returned rc=0 at 2026-12-16T05:57:23Z against d7e8906010706166bdb998fa674b2e57a172208b.",
+            "methods": [
+              "TEST"
+            ],
+            "collected": "2026-12-16T05:57:23Z",
+            "props": [
+              {
+                "name": "gate",
+                "value": "selftest",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "rc",
+                "value": "0",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "subject-sha",
+                "value": "d7e8906010706166bdb998fa674b2e57a172208b",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "receipt-file",
+                "value": "selftest.json",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "receipt-sha256",
+                "value": "d9bdfc85a78550eebaf547418636ae9f5108e13019ab786f38c6d18ee34bba56",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "chain-prev",
+                "value": "ba5b76156fbff9f2fa51986c4808337079b5f468cc38615e52c8398de56dd5dc",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "chain-hash",
+                "value": "5b6d9681f5d3f961ad6e766560169b089f8050357f8274bc8c864c330f0bcbe0",
+                "ns": "urn:receipts-to-oscal:1"
+              }
+            ]
+          },
+          {
+            "uuid": "25f2bcc5-46e6-5df2-9776-0afda7562356",
+            "title": "gate stats-gate",
+            "description": "Gate stats-gate returned rc=0 at 2026-12-16T05:57:23Z against d7e8906010706166bdb998fa674b2e57a172208b.",
+            "methods": [
+              "TEST"
+            ],
+            "collected": "2026-12-16T05:57:23Z",
+            "props": [
+              {
+                "name": "gate",
+                "value": "stats-gate",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "rc",
+                "value": "0",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "subject-sha",
+                "value": "d7e8906010706166bdb998fa674b2e57a172208b",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "receipt-file",
+                "value": "stats-gate.json",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "receipt-sha256",
+                "value": "2b87ed1f171f4e471a10eb9c1c1c7517960db32c3f151ee133d2cdcadcd41ffe",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "chain-prev",
+                "value": "5b6d9681f5d3f961ad6e766560169b089f8050357f8274bc8c864c330f0bcbe0",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "chain-hash",
+                "value": "c591800e224d8dfd7d00f15dff1f87f801468bb04f1e152dba1282d2eb1d862a",
+                "ns": "urn:receipts-to-oscal:1"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "uuid": "52f655b5-204e-5105-981f-85960e3e3bb1",
+            "title": "NIST-AI-RMF MEASURE 2.5",
+            "description": "stats-gate: ok. Status satisfied (ok).",
+            "props": [
+              {
+                "name": "assessment-status",
+                "value": "satisfied",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "finding-reason",
+                "value": "ok",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "framework",
+                "value": "NIST-AI-RMF",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "control-id",
+                "value": "MEASURE 2.5",
+                "ns": "urn:receipts-to-oscal:1"
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "measure-2.5",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "25f2bcc5-46e6-5df2-9776-0afda7562356"
+              }
+            ]
+          },
+          {
+            "uuid": "34bd33a5-8a73-5c47-92a3-d45cd74e92eb",
+            "title": "NIST-AI-RMF MEASURE 2.1",
+            "description": "contam: ok. Status satisfied (ok).",
+            "props": [
+              {
+                "name": "assessment-status",
+                "value": "satisfied",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "finding-reason",
+                "value": "ok",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "framework",
+                "value": "NIST-AI-RMF",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "control-id",
+                "value": "MEASURE 2.1",
+                "ns": "urn:receipts-to-oscal:1"
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "measure-2.1",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "33c72de0-b5c4-50d4-ad45-3121cc42a919"
+              }
+            ]
+          },
+          {
+            "uuid": "2f387fdb-56e7-5bed-bfb1-ff7a61921c73",
+            "title": "NIST-AI-RMF MEASURE 4.2",
+            "description": "calibrate: ok. Status satisfied (ok).",
+            "props": [
+              {
+                "name": "assessment-status",
+                "value": "satisfied",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "finding-reason",
+                "value": "ok",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "framework",
+                "value": "NIST-AI-RMF",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "control-id",
+                "value": "MEASURE 4.2",
+                "ns": "urn:receipts-to-oscal:1"
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "measure-4.2",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "4fcd4411-7e24-5b37-8668-c5fe4165cbc5"
+              }
+            ]
+          },
+          {
+            "uuid": "d68c35c6-dba4-5f3a-9429-3c6422c2621e",
+            "title": "NIST-800-53r5 SA-11",
+            "description": "selftest: ok. Status satisfied (ok).",
+            "props": [
+              {
+                "name": "assessment-status",
+                "value": "satisfied",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "finding-reason",
+                "value": "ok",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "framework",
+                "value": "NIST-800-53r5",
+                "ns": "urn:receipts-to-oscal:1"
+              },
+              {
+                "name": "control-id",
+                "value": "SA-11",
+                "ns": "urn:receipts-to-oscal:1"
+              }
+            ],
+            "target": {
+              "type": "objective-id",
+              "target-id": "sa-11",
+              "status": {
+                "state": "satisfied",
+                "reason": "pass"
+              }
+            },
+            "related-observations": [
+              {
+                "observation-uuid": "91135550-6250-5dbd-b1b0-c1fae152c7c5"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
