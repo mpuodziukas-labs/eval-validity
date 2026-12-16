@@ -6,6 +6,7 @@ All notable changes to this project are listed here, newest first.
 
 ### Fixed
 
+- SPEC rows name their proving command first, so three label spans no longer run as commands.
 - fix: gate fails on unchecked items and on pairs with no cluster ids. Any `TOO_SHORT` item counts against `contaminated_floor`. A pair with no cluster ids stops the run with `ERROR missing_cluster_ids` and exit 2 unless the pair carries `"independent": true` or the run passes `--assume-independent`. README limits line: a control template, not an operating control.
 
 ### Added
