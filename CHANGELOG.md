@@ -4,6 +4,7 @@ All notable changes to this project are listed here, newest first.
 
 ## 2026-12-16
 
+- 2026-12-16 ci: actions pinned to full commit ids
 - docs: first-screen if/then block, control map with OSCAL file, plainer README prose
 
 ### Fixed
